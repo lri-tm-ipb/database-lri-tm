@@ -346,11 +346,15 @@ diserahkan ke admin LRI (disetujui Haidar 27 Oktober): pindahkan kepemilikan ke 
 lembaga, pindahkan pemicu dan pembaruan bulanan dari laptop ini, kode ke repositori milik
 LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi.
 
-- **Repositori lokal** (27 Oktober): `git init` di folder ini, commit `4a68f6a` (44 file).
+- **Repositori** (27 Oktober): `git init` di folder ini, commit pertama `4a68f6a` (44 file).
   `.env`, data hasil unduhan, `*.xlsx`, `*.csv`, `impor*.sql`, dan `dasbor/.netlify/`
   dikecualikan; isi commit dipindai, tidak ada rahasia. `.gitattributes`: LF, kecuali
-  `*.bat` dan `skrip/BACA-SAYA.txt` CRLF. Belum di-push: pemilik repositori GitHub belum
-  diputuskan; `gh` belum terpasang.
+  `*.bat` dan `skrip/BACA-SAYA.txt` CRLF. Keputusan Haidar: repositori di organisasi
+  GitHub milik LRI. Haidar membuat organisasi `lri-tm-ipb` dan repositori privat
+  https://github.com/lri-tm-ipb/database-lri-tm (dicek: tidak terlihat tanpa login);
+  `main` di-push 27 Oktober lewat Git Credential Manager (`gh` tidak terpasang). Admin LRI
+  nanti dijadikan Owner organisasi. `lri-tm-topik` masih di akun pribadi `haidar3105`;
+  bisa dipindah (transfer) ke organisasi yang sama.
 - **Akses Google** (dicek 27 Oktober): sheet "Peneliti LRI-TM", sheet "Rekap Input LRI-TM",
   dan proyek Apps Script "Pengirim rekap LRI-TM" (id
   `13sQ34AeBXxXM0G9jN7WdIe4INeaS0r2qY8RvJLVSbOWVeYyf2HRd5Mte`) milik Gmail Haidar, dan

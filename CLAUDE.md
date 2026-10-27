@@ -27,6 +27,9 @@ Status terkini dan tugas yang sedang berjalan:
 | `tests/` | Uji lokal: PGlite dengan migrasi asli, tiruan layanan Google, server Scopus tiruan |
 | `README.md` | Panduan lengkap untuk manusia: A form kegiatan, B Scopus, C dashboard, D Sheet peneliti, E indikator kinerja |
 
+Repositori: https://github.com/lri-tm-ipb/database-lri-tm (privat, organisasi GitHub
+`lri-tm-ipb` milik LRI). Commit atau push hanya atas permintaan Haidar.
+
 Proyek terkait: `D:\Users\Downloads\lri-tm-topik`, proyek pemodelan topik BERTopic dan
 dashboard topik di Netlify milik Haidar. Proyek itu punya `CLAUDE.md` sendiri. Baca
 seperlunya, dan jangan diubah tanpa permintaan Haidar.

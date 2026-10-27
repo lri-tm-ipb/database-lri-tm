@@ -59,6 +59,7 @@ E. Sheet Rekap Input LRI-TM → Rekap.gs (proyek Apps Script admin, tiap malam) 
 | Supabase: Security Advisor | https://supabase.com/dashboard/project/jqwuaepryecrlpvarldb/advisors/security |
 | Supabase: anggota organisasi (undang admin baru) | https://supabase.com/dashboard/org/abxogbqeincxpxhxtngm/team |
 | Panduan admin LRI (bahasa sederhana) | https://claude.ai/artifact/W87tNFV1cXMj1pqFZmLaxz |
+| Repositori kode ini (privat, organisasi GitHub LRI) | https://github.com/lri-tm-ipb/database-lri-tm |
 | Netlify: pengaturan dashboard | https://app.netlify.com/projects/dasbor-lri-tm |
 | Kunci dan kuota Scopus API | https://dev.elsevier.com |
 | Kebijakan tampilan data Scopus | https://dev.elsevier.com/ir_cris_vivo.html |
