@@ -226,8 +226,8 @@ Selesai 26 Oktober, **sudah terpasang** di Supabase:
   Status.
 - Uji: 71 SQL (+8 Sheet peneliti), 19 Apps Script, 10 `uji_sheet_peneliti.mjs`,
   19 Python, semua lulus (26 Oktober).
-- Google Sheet [Peneliti LRI-TM](https://docs.google.com/spreadsheets/d/1H7xkLZ83mLvs9Yh5pUlo0YlyFY_QgNAGPN9krJQJrVw/edit)
-  di Drive haidarmuhammad15@gmail.com (26 Oktober), dibuat dari database: 52 baris,
+- Google Sheet Peneliti LRI-TM di Drive haidarmuhammad15@gmail.com (26 Oktober; sejak
+  27 Oktober dipindah ke akun IPB, lihat Tugas 9), dibuat dari database: 52 baris,
   Aktif = Ya, Status kosong, plus sheet "Petunjuk". Menggantikan
   `Peneliti_LRITM_2026_terkini.xlsx` (file itu dibiarkan, tidak dipakai lagi).
 - Kiriman pertama disimulasikan di PGlite dengan salinan isi `peneliti`,
@@ -252,8 +252,9 @@ Selesai 26 Oktober, **sudah terpasang** di Supabase:
 
 ### 8. Rekap Input LRI-TM (indikator kinerja unit) ke database dan dashboard
 
-Google Sheet "Rekap Input LRI-TM" milik haidarmuhammad15@gmail.com, id
-`1yqLktmBpL5KfCKpPm5gVafEvuzR7-CmzPQUSut7SBo8`: 11 lembar rincian (100 baris per unit,
+Google Sheet "Rekap Input LRI-TM", sejak 27 Oktober milik `mhd-haidarabd@apps.ipb.ac.id`,
+id `1GEKD-lN9xqk0c5nasBqmAMmlf_emwKOcfd6YRXvY1LM` (sheet lama di Gmail, id
+`1yqLktmBpL5KfCKpPm5gVafEvuzR7-CmzPQUSut7SBo8`, tidak dipakai lagi): 11 lembar rincian (100 baris per unit,
 kolom Unit sudah terisi), lembar Referensi (dropdown), dan `agg_indikator` (target
 diketik di kolom M per indikator, capaian dengan rumus).
 
@@ -336,6 +337,83 @@ Langkah tersisa:
    68,4%, tanpa dana), tidak ada galat di konsol, header `frame-ancestors` tetap, file lain
    proyek tidak ikut terunggah.
 3. Haidar: ubah teks Petunjuk di sheet Rekap (aturan 3 dan contoh "2026-S1").
+
+### 9. Serah terima dan kepemilikan
+
+Saat ini hampir semua platform memakai akun pribadi Haidar (Gmail
+haidarmuhammad15@gmail.com) dan laptop ini. Rencana sebelum ditempel di situs LRI dan
+diserahkan ke admin LRI (disetujui Haidar 27 Oktober): pindahkan kepemilikan ke akun
+lembaga, pindahkan pemicu dan pembaruan bulanan dari laptop ini, kode ke repositori milik
+LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi.
+
+- **Repositori lokal** (27 Oktober): `git init` di folder ini, commit `4a68f6a` (44 file).
+  `.env`, data hasil unduhan, `*.xlsx`, `*.csv`, `impor*.sql`, dan `dasbor/.netlify/`
+  dikecualikan; isi commit dipindai, tidak ada rahasia. `.gitattributes`: LF, kecuali
+  `*.bat` dan `skrip/BACA-SAYA.txt` CRLF. Belum di-push: pemilik repositori GitHub belum
+  diputuskan; `gh` belum terpasang.
+- **Akses Google** (dicek 27 Oktober): sheet "Peneliti LRI-TM", sheet "Rekap Input LRI-TM",
+  dan proyek Apps Script "Pengirim rekap LRI-TM" (id
+  `13sQ34AeBXxXM0G9jN7WdIe4INeaS0r2qY8RvJLVSbOWVeYyf2HRd5Mte`) milik Gmail Haidar, dan
+  sudah dibagikan ke `lri_tech@apps.ipb.ac.id` sebagai Editor. Sheet Peneliti juga sudah
+  dibagikan ke `mhd-haidarabd@apps.ipb.ac.id` (lewat konektor). Konektor Drive ditolak
+  ("caller does not have permission") untuk Rekap dan proyek Apps Script, kemungkinan
+  karena konektor hanya boleh mengubah file yang dibuatnya sendiri; Haidar membagikannya
+  sendiri.
+- **Temuan:** sheet Rekap berakses umum "Siapa saja yang memiliki link: Editor", padahal
+  memuat nama orang dan beberapa NIP, dan isinya masuk ke dashboard publik tiap malam.
+  Disarankan diubah ke "Dibatasi" sekarang. Opsi "IPB University" baru tersedia setelah
+  pemiliknya akun IPB.
+- **Keputusan Haidar (27 Oktober):** pemilik baru sheet Rekap (dan nanti sheet Peneliti)
+  adalah akun IPB Haidar, `mhd-haidarabd@apps.ipb.ac.id`. Di dalam domain IPB,
+  kepemilikan nanti bisa dipindah ke akun lembaga (misalnya `lri_tech`) dengan sekali
+  klik. Form kegiatan sudah milik akun IPB itu.
+- **Rencana pemindahan Rekap** (dikerjakan Haidar di browser): bekukan sheet lama (Editor
+  jadi Pelihat) → salin dari akun IPB (File → Buat salinan) → akses umum "IPB University:
+  Editor" → token rekap baru → `hapusPemicuRekap` di proyek Gmail → proyek Apps Script
+  baru di akun IPB dengan `ID_REKAP` baru → `ujiKoneksiRekap`, `kirimRekap`,
+  `pasangPemicuRekap` → umumkan tautan baru ke PIC. Database tidak berubah. Sesudahnya:
+  cocokkan angka di database, lalu ganti ID Rekap di README, HANDOVER, dan CLAUDE.md.
+- **Selesai 27 Oktober (dikerjakan Haidar):** kedua sheet kini milik
+  `mhd-haidarabd@apps.ipb.ac.id`.
+  - Peneliti LRI-TM: `1kgNG8nqHS1rwCR-RO_ecIEsbZoTCVsFAO3bY7zGAuMk`.
+  - Rekap Input LRI-TM: `1GEKD-lN9xqk0c5nasBqmAMmlf_emwKOcfd6YRXvY1LM`.
+  - Token `sheet-peneliti-lri-tm` dan `rekap-input-lri-tm` dibuat ulang (10.54 dan
+    10.55 WIB), token lama tidak berlaku.
+  - Dicek di database: kiriman Rekap 11.39 WIB, 380 baris dengan jumlah per lembar sama
+    seperti sebelumnya, target tidak berubah, tidak ada angka 18 digit; dashboard publik
+    tetap 13 indikator, rata-rata 68,39%. Kiriman Peneliti 11.41 WIB: 51 peneliti,
+    52 keanggotaan 2026, 6 profil tambahan, `peneliti.diperbarui_pada` tetap 22 Oktober
+    (tidak ada baris tersentuh).
+  - Keempat sheet (dua baru, dua lama) menolak ekspor tanpa login (401); sheet Rekap lama
+    tidak lagi "siapa saja yang memiliki link". Konektor Drive (akun Gmail) tidak bisa
+    melihat kedua sheet baru, sesuai harapan.
+  - Token form kegiatan dipakai ping 6 jam pada 27 Oktober 06.41 WIB, jadi form tetap
+    jalan setelah migrasi cakupan token.
+  - Pemicu harian di proyek Apps Script akun IPB sudah dipasang (`pasangPemicuRekap`,
+    kata Haidar 27 Oktober). Belum dipastikan: kiriman otomatis pertamanya
+    (`max(rekap_baris.diambil_pada)` harus berganti setelah 28 Oktober 01.00 WIB) dan
+    pemicu lama di proyek Gmail sudah dihapus (`hapusPemicuRekap`; kalau belum, Haidar
+    menerima email galat token tidak valid, data tetap aman).
+- **Panduan admin LRI** (27 Oktober), dokumen Claude Docs:
+  https://claude.ai/artifact/W87tNFV1cXMj1pqFZmLaxz. Isinya gambaran sistem (diagram),
+  akun dan akses, proses otomatis dan pemindahan pemicu, rutinitas bulanan, daftar
+  peneliti, kegiatan dan indikator, tabel masalah umum, keamanan dan cara membuat token
+  baru, serta tautan penting. Perbarui kalau kepemilikan atau alur berubah.
+- **Keputusan Haidar (27 Oktober):** dashboard topik (https://datapeneliti.netlify.app)
+  tidak diserahkan ke staf LRI dan sudah dihapus dari panduan admin. Proyek `lri-tm-topik`
+  tetap dipakai untuk bagian "Topik riset" di dashboard LRI: tiap bulan cukup
+  `perbarui_data.bat` (menulis `data/processed/publikasi_scopus_topik.parquet`), lalu
+  `impor_topik.py`. `terbitkan_data.bat` (git push ke situs `datapeneliti`) tidak perlu.
+  Dashboard LRI tidak menautkan ke dashboard topik.
+- **Rencana pemindahan sheet Peneliti** (sama, dengan tiga beda): `Peneliti.gs` menempel
+  di sheet sehingga ikut tersalin, tetapi Properti skrip (URL, token, periode) tidak, jadi
+  Atur koneksi diulang; akses tetap "Dibatasi" dengan Editor satu per satu (akun IPB
+  Haidar, `lri_tech`), bukan "IPB University", karena sheet ini mengubah daftar peneliti
+  publik dan editornya bisa melihat token; tidak perlu dibekukan. Token baru
+  `select private.buat_token('sheet-peneliti-lri-tm', 'peneliti');` membuat menu di sheet
+  lama berhenti bekerja. Kiriman pertama dari salinan seharusnya 52 baris "Sesuai"; cek
+  bahwa `peneliti.diperbarui_pada` tidak berubah, lalu ganti ID sheet Peneliti di README
+  dan HANDOVER.
 
 ### 6. Berikutnya (untuk Haidar)
 

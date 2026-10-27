@@ -47,17 +47,18 @@ E. Sheet Rekap Input LRI-TM → Rekap.gs (proyek Apps Script admin, tiap malam) 
 | Untuk | Tautan |
 |---|---|
 | Dashboard publik | https://dasbor-lri-tm.netlify.app |
-| Dashboard topik | https://datapeneliti.netlify.app |
+| Dashboard topik (tidak diserahkan ke staf LRI) | https://datapeneliti.netlify.app |
 | Form kegiatan (bagikan ke staf) | https://docs.google.com/forms/d/1pyCPC8B7UIvbucv94WuqHnKJ37Uj4_Z38jMfkTi1xL8/viewform |
 | Form kegiatan (edit) | https://docs.google.com/forms/d/1pyCPC8B7UIvbucv94WuqHnKJ37Uj4_Z38jMfkTi1xL8/edit |
-| Google Sheet peneliti (bagian D) | https://docs.google.com/spreadsheets/d/1H7xkLZ83mLvs9Yh5pUlo0YlyFY_QgNAGPN9krJQJrVw/edit |
-| Rekap Input LRI-TM (bagian E) | https://docs.google.com/spreadsheets/d/1yqLktmBpL5KfCKpPm5gVafEvuzR7-CmzPQUSut7SBo8/edit |
+| Google Sheet peneliti (bagian D, khusus admin) | https://docs.google.com/spreadsheets/d/1kgNG8nqHS1rwCR-RO_ecIEsbZoTCVsFAO3bY7zGAuMk/edit |
+| Rekap Input LRI-TM (bagian E, PIC unit dengan akun IPB) | https://docs.google.com/spreadsheets/d/1GEKD-lN9xqk0c5nasBqmAMmlf_emwKOcfd6YRXvY1LM/edit |
 | Proyek Apps Script (untuk Rekap.gs) | https://script.google.com |
 | Supabase: Table Editor | https://supabase.com/dashboard/project/jqwuaepryecrlpvarldb/editor |
 | Supabase: SQL Editor | https://supabase.com/dashboard/project/jqwuaepryecrlpvarldb/sql/new |
 | Supabase: Edge Functions | https://supabase.com/dashboard/project/jqwuaepryecrlpvarldb/functions |
 | Supabase: Security Advisor | https://supabase.com/dashboard/project/jqwuaepryecrlpvarldb/advisors/security |
 | Supabase: anggota organisasi (undang admin baru) | https://supabase.com/dashboard/org/abxogbqeincxpxhxtngm/team |
+| Panduan admin LRI (bahasa sederhana) | https://claude.ai/artifact/W87tNFV1cXMj1pqFZmLaxz |
 | Netlify: pengaturan dashboard | https://app.netlify.com/projects/dasbor-lri-tm |
 | Kunci dan kuota Scopus API | https://dev.elsevier.com |
 | Kebijakan tampilan data Scopus | https://dev.elsevier.com/ir_cris_vivo.html |
@@ -520,8 +521,10 @@ ganda. Kalau WordPress membuang tag `<script>`, iframe tetap tampil dengan tingg
 ## D. Daftar peneliti lewat Google Sheet
 
 Google Sheet "Peneliti LRI-TM" adalah daftar induk peneliti yang tersambung ke database:
-https://docs.google.com/spreadsheets/d/1H7xkLZ83mLvs9Yh5pUlo0YlyFY_QgNAGPN9krJQJrVw/edit
-(Drive haidarmuhammad15@gmail.com, dibuat dari database 26 Oktober 2026, 52 baris).
+https://docs.google.com/spreadsheets/d/1kgNG8nqHS1rwCR-RO_ecIEsbZoTCVsFAO3bY7zGAuMk/edit
+(milik akun IPB Haidar, mhd-haidarabd@apps.ipb.ac.id, sejak 27 Oktober 2026; 52 baris).
+Akses "Dibatasi": Editor hanya admin, satu per satu, karena editor bisa melihat token di
+Apps Script sheet ini.
 Setelah isian diperiksa, admin menekan **Database LRI → Kirim ke database**; beberapa
 detik kemudian nama, unit, dan kategori peneliti tampil di dashboard. Publikasi dan
 metrik peneliti baru tampil setelah `ambil_scopus.py` dijalankan berikutnya (butuh
@@ -659,7 +662,8 @@ pengiriman dibatalkan dan admin menerima email.
    "Pengirim Rekap LRI-TM". Hapus isi bawaannya, tempel seluruh isi `apps-script/Rekap.gs`,
    lalu simpan.
 4. **Setelan proyek** (ikon roda gigi) → **Properti skrip** → tambahkan:
-   - `ID_REKAP`: `1yqLktmBpL5KfCKpPm5gVafEvuzR7-CmzPQUSut7SBo8`
+   - `ID_REKAP`: `1GEKD-lN9xqk0c5nasBqmAMmlf_emwKOcfd6YRXvY1LM` (sheet milik akun IPB
+     sejak 27 Oktober 2026)
    - `URL_FUNGSI_REKAP`: `https://jqwuaepryecrlpvarldb.supabase.co/functions/v1/terima-rekap`
    - `TOKEN_REKAP`: token dari langkah 2
 5. Kembali ke editor. Pilih fungsi `ujiKoneksiRekap` di bilah atas, klik **Jalankan**, dan
