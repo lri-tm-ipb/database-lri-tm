@@ -410,6 +410,18 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   `perbarui_data.bat` (menulis `data/processed/publikasi_scopus_topik.parquet`), lalu
   `impor_topik.py`. `terbitkan_data.bat` (git push ke situs `datapeneliti`) tidak perlu.
   Dashboard LRI tidak menautkan ke dashboard topik.
+- **GitHub** (27 Oktober): Haidar sudah mengundang admin LRI ke organisasi `lri-tm-ipb`.
+- **Netlify ditunda** (27 Oktober, keputusan Haidar: akun Netlify LRI belum bisa dibuat).
+  Situs `dasbor-lri-tm` tetap di tim Netlify Haidar. Aman untuk alur data: Netlify hanya
+  menyajikan `dasbor/index.html`; form, sheet, dan skrip menulis ke Supabase, dan halaman
+  membaca Supabase langsung. Dicek 27 Oktober: halaman tayang identik dengan
+  `dasbor/index.html` di repositori (selain komentar dan skrip HUD yang disisipkan
+  Netlify paket Free), dan membaca data terbaru (51 peneliti, 1.930 publikasi, 27 topik,
+  13 indikator 2026). Selama belum pindah: mengubah tampilan tetap lewat deploy dari akun
+  Haidar; akun dan situs Haidar jangan dihapus. Rencana pindah: admin LRI membuat situs dari
+  repositori GitHub (Base directory `dasbor`), lalu situs lama dihapus Haidar dan situs
+  baru diganti nama menjadi `dasbor-lri-tm`, supaya alamat (dan iframe di situs LRI)
+  tidak berubah.
 - **Pembaruan bulanan sekali klik** (27 Oktober): `skrip/3-perbarui-bulanan.bat`
   menjalankan ambil Scopus → `07_perbarui_otomatis.py scopus` di proyek topik (Python
   `.venv` proyek itu langsung, karena `perbarui_data.bat` berhenti di `pause`) →
