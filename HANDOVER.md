@@ -420,8 +420,13 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   `skrip/4-pasang-jadwal-bulanan.bat` memasang tugas Task Scheduler "Pembaruan Bulanan
   Database LRI" (tanggal 1, 07.00, `StartWhenAvailable`, batas 2 jam; `/hapus`). Diuji di
   laptop ini: `/kering /otomatis` lulus (2 peneliti, 27 topik, 773 publikasi, kode 0) dan
-  jalur gagal (folder topik salah → kode 1). Belum diuji: langkah 2 dan 3 sungguhan, dan
-  `4-pasang-jadwal-bulanan.bat` (belum dipasang di komputer mana pun). File `.bat`
+  jalur gagal (folder topik salah → kode 1). Belum diuji: langkah 2 dan 3 sungguhan;
+  kiriman sungguhan pertama = jadwal 1 November 07.00 di laptop ini (lihat `skrip/log`).
+  `4-pasang-jadwal-bulanan.bat` dipasang di laptop Haidar 27 Oktober atas permintaannya:
+  tugas berikutnya 1 November 2026 07.00, `StartWhenAvailable`, boleh jalan saat baterai,
+  batas 2 jam, login interaktif user haida. `Set-ScheduledTask -InputObject` menolak
+  pemicu bulanan ("parameter is incorrect"); skrip kini hanya mengganti `-Settings`.
+  Di laptop ini tugas proyek topik (tanggal 1, 02.00 dan 03.00) juga masih jalan. File `.bat`
   harus CRLF (`.gitattributes`); `sed -i` di Git Bash membuangnya, jadi sunting dengan
   Edit atau Python lalu periksa lagi.
 - **Rencana pemindahan sheet Peneliti** (sama, dengan tiga beda): `Peneliti.gs` menempel

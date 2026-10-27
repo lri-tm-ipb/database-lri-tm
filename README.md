@@ -90,7 +90,7 @@ E. Sheet Rekap Input LRI-TM → Rekap.gs (proyek Apps Script admin, tiap malam) 
 | `skrip/impor_topik.py` | Mengimpor topik riset dari proyek `lri-tm-topik` ke database | 27 topik sudah diimpor (22 Oktober 2026) |
 | `skrip/1-uji-coba.bat`, `skrip/2-ambil-semua.bat` | Menjalankan `ambil_scopus.py` di Windows dengan klik dua kali | |
 | `skrip/3-perbarui-bulanan.bat` | Pembaruan bulanan sekali klik: ambil Scopus, perbarui topik di `lri-tm-topik`, impor topik. `/kering` = periksa tanpa menyimpan, `/otomatis` = tanpa jeda, log ke `skrip/log/` | Diuji 27 Oktober 2026 dengan `/kering` |
-| `skrip/4-pasang-jadwal-bulanan.bat` | Memasang jadwal Task Scheduler: `3-perbarui-bulanan.bat /otomatis` tiap tanggal 1 pukul 07.00, jalan begitu komputer menyala kalau terlewat. `/hapus` = hapus jadwal | Belum dipasang di komputer mana pun |
+| `skrip/4-pasang-jadwal-bulanan.bat` | Memasang jadwal Task Scheduler: `3-perbarui-bulanan.bat /otomatis` tiap tanggal 1 pukul 07.00, jalan begitu komputer menyala kalau terlewat, juga saat memakai baterai. `/hapus` = hapus jadwal | Dipasang di laptop Haidar 27 Oktober 2026; belum di komputer LRI |
 | `skrip/BACA-SAYA.txt` | Petunjuk singkat untuk staf yang menjalankan pengambilan Scopus | |
 | `skrip/.env.contoh`, `skrip/requirements.txt` | Contoh pengaturan dan daftar paket Python | |
 | `tests/` | Uji otomatis lokal, untuk pengembangan lanjutan | Opsional |
