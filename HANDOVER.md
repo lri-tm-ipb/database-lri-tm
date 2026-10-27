@@ -411,6 +411,11 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   `impor_topik.py`. `terbitkan_data.bat` (git push ke situs `datapeneliti`) tidak perlu.
   Dashboard LRI tidak menautkan ke dashboard topik.
 - **GitHub** (27 Oktober): Haidar sudah mengundang admin LRI ke organisasi `lri-tm-ipb`.
+- **Supabase** (27 Oktober): organisasi "LRI-TM Database" kini punya tiga Owner, semuanya
+  dengan akses ke proyek: `lri_tech@apps.ipb.ac.id`, `mhd-haidarabd@apps.ipb.ac.id`, dan
+  `haidarmuhammad15@gmail.com` (dilihat dari tangkapan layar Project access yang dikirim
+  Haidar; konektor tidak menampilkan anggota). Akun Gmail Haidar bisa keluar dari
+  organisasi kapan saja karena sudah ada Owner lain. Panduan admin sudah diperbarui.
 - **Netlify ditunda** (27 Oktober, keputusan Haidar: akun Netlify LRI belum bisa dibuat).
   Situs `dasbor-lri-tm` tetap di tim Netlify Haidar. Aman untuk alur data: Netlify hanya
   menyajikan `dasbor/index.html`; form, sheet, dan skrip menulis ke Supabase, dan halaman
