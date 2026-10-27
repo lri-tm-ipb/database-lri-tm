@@ -63,7 +63,7 @@ E. Sheet Rekap Input LRI-TM → Rekap.gs (proyek Apps Script admin, tiap malam) 
 | Netlify: pengaturan dashboard | https://app.netlify.com/projects/dasbor-lri-tm |
 | Kunci dan kuota Scopus API | https://dev.elsevier.com |
 | Kebijakan tampilan data Scopus | https://dev.elsevier.com/ir_cris_vivo.html |
-| Kode proyek topik (GitHub) | https://github.com/haidar3105/lri-tm-topik |
+| Kode proyek topik (GitHub, privat) | https://github.com/lri-tm-ipb/lri-tm-topik |
 
 ## Isi paket
 

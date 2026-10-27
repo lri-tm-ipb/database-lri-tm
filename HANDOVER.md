@@ -354,8 +354,15 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   GitHub milik LRI. Haidar membuat organisasi `lri-tm-ipb` dan repositori privat
   https://github.com/lri-tm-ipb/database-lri-tm (dicek: tidak terlihat tanpa login);
   `main` di-push 27 Oktober lewat Git Credential Manager (`gh` tidak terpasang). Admin LRI
-  nanti dijadikan Owner organisasi. `lri-tm-topik` masih di akun pribadi `haidar3105`;
-  bisa dipindah (transfer) ke organisasi yang sama.
+  nanti dijadikan Owner organisasi. `lri-tm-topik` sudah dipindah ke organisasi:
+  https://github.com/lri-tm-ipb/lri-tm-topik (privat; alamat lama `haidar3105/lri-tm-topik`
+  dialihkan, id repositori sama 1391713723). Dicek 27 Oktober lewat GitHub CLI: secret
+  `SCOPUS_API_KEY` dan `OPENALEX_API_KEY` ikut pindah, Actions aktif; `origin` di
+  `D:\Users\Downloads\lri-tm-topik` diganti ke alamat baru (`master` = `1ac361a`, sama
+  dengan GitHub). Workflow "Perbarui data dashboard" (tanggal 1 pukul 19.00 UTC) sudah
+  gagal sejak 29 September: Scopus menolak server GitHub (403) karena tidak ada
+  `SCOPUS_INSTTOKEN`. Tidak memengaruhi database (topik diperbarui jadwal di laptop).
+  GitHub CLI 2.103.3 terpasang di laptop ini (winget, atas izin Haidar), login `haidar3105`.
 - **Akses Google** (dicek 27 Oktober): sheet "Peneliti LRI-TM", sheet "Rekap Input LRI-TM",
   dan proyek Apps Script "Pengirim rekap LRI-TM" (id
   `13sQ34AeBXxXM0G9jN7WdIe4INeaS0r2qY8RvJLVSbOWVeYyf2HRd5Mte`) milik Gmail Haidar, dan
