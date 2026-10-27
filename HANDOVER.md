@@ -362,7 +362,11 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   dengan GitHub). Workflow "Perbarui data dashboard" (tanggal 1 pukul 19.00 UTC) sudah
   gagal sejak 29 September: Scopus menolak server GitHub (403) karena tidak ada
   `SCOPUS_INSTTOKEN`. Tidak memengaruhi database (topik diperbarui jadwal di laptop).
-  GitHub CLI 2.103.3 terpasang di laptop ini (winget, atas izin Haidar), login `haidar3105`.
+  GitHub CLI 2.103.3 terpasang di laptop ini (winget, atas izin Haidar); sudah logout
+  (27 Oktober). Mematikan workflow itu lewat `gh workflow disable` ditolak pengaman Claude
+  Code (dianggap melewati CI); Haidar mematikannya sendiri di GitHub (Actions → "Perbarui
+  data dashboard" → ⋯ → Disable workflow), 27 Oktober. Kalau dashboard topik dipakai lagi,
+  aktifkan di tempat yang sama dan isi secret `SCOPUS_INSTTOKEN` dari Perpustakaan IPB.
 - **Akses Google** (dicek 27 Oktober): sheet "Peneliti LRI-TM", sheet "Rekap Input LRI-TM",
   dan proyek Apps Script "Pengirim rekap LRI-TM" (id
   `13sQ34AeBXxXM0G9jN7WdIe4INeaS0r2qY8RvJLVSbOWVeYyf2HRd5Mte`) milik Gmail Haidar, dan
