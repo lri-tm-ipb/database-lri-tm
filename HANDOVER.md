@@ -144,8 +144,9 @@ Selesai di proyek ini (tahap 5):
 - Uji: 55 SQL + 19 Apps Script + 19 Python, semua lulus. Node.js 24 LTS dipasang (winget)
   karena sebelumnya belum ada di laptop ini.
 
-**Alur bulanan sekarang:** `ambil_scopus.py` (proyek ini) → pembaruan bulanan proyek
-topik (`perbarui_data.bat`, lalu `terbitkan_data.bat`) → `impor_topik.py` (proyek ini).
+**Alur bulanan sekarang** (sejak 27 Oktober sekali klik: `skrip/3-perbarui-bulanan.bat`):
+`ambil_scopus.py` → `07_perbarui_otomatis.py scopus` di proyek topik (isi
+`perbarui_data.bat`) → `impor_topik.py`. `terbitkan_data.bat` tidak perlu (lihat Tugas 9).
 
 ### 4. Temuan data untuk dicek bersama pusat
 
@@ -409,6 +410,20 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   `perbarui_data.bat` (menulis `data/processed/publikasi_scopus_topik.parquet`), lalu
   `impor_topik.py`. `terbitkan_data.bat` (git push ke situs `datapeneliti`) tidak perlu.
   Dashboard LRI tidak menautkan ke dashboard topik.
+- **Pembaruan bulanan sekali klik** (27 Oktober): `skrip/3-perbarui-bulanan.bat`
+  menjalankan ambil Scopus → `07_perbarui_otomatis.py scopus` di proyek topik (Python
+  `.venv` proyek itu langsung, karena `perbarui_data.bat` berhenti di `pause`) →
+  `impor_topik.py`, berhenti di langkah pertama yang gagal. `/kering` = Scopus 2 peneliti
+  tanpa menyimpan, langkah 2 dilewati, impor `--kering`; `/otomatis` = tanpa `pause`, log
+  `skrip/log/perbarui-bulanan-<tanggal>.txt` (diabaikan git). Folder topik dari variabel
+  `FOLDER_TOPIK`, baris `FOLDER_TOPIK=` di `.env`, atau `D:\Users\Downloads\lri-tm-topik`.
+  `skrip/4-pasang-jadwal-bulanan.bat` memasang tugas Task Scheduler "Pembaruan Bulanan
+  Database LRI" (tanggal 1, 07.00, `StartWhenAvailable`, batas 2 jam; `/hapus`). Diuji di
+  laptop ini: `/kering /otomatis` lulus (2 peneliti, 27 topik, 773 publikasi, kode 0) dan
+  jalur gagal (folder topik salah → kode 1). Belum diuji: langkah 2 dan 3 sungguhan, dan
+  `4-pasang-jadwal-bulanan.bat` (belum dipasang di komputer mana pun). File `.bat`
+  harus CRLF (`.gitattributes`); `sed -i` di Git Bash membuangnya, jadi sunting dengan
+  Edit atau Python lalu periksa lagi.
 - **Rencana pemindahan sheet Peneliti** (sama, dengan tiga beda): `Peneliti.gs` menempel
   di sheet sehingga ikut tersalin, tetapi Properti skrip (URL, token, periode) tidak, jadi
   Atur koneksi diulang; akses tetap "Dibatasi" dengan Editor satu per satu (akun IPB

@@ -22,7 +22,7 @@ Status terkini dan tugas yang sedang berjalan:
 | `skrip/ambil_scopus.py` | Mengambil metrik dan publikasi Scopus, menyimpan lewat fungsi database |
 | `skrip/impor_peneliti.py` | Impor daftar peneliti dari Excel |
 | `skrip/impor_topik.py` | Impor topik dari proyek `lri-tm-topik` (CSV + parquet) lewat `simpan_topik` |
-| `skrip/*.bat`, `skrip/BACA-SAYA.txt` | Menjalankan pengambilan Scopus dengan klik dua kali (untuk staf) |
+| `skrip/*.bat`, `skrip/BACA-SAYA.txt` | Klik dua kali untuk staf: `1-uji-coba`, `2-ambil-semua` (Scopus), `3-perbarui-bulanan` (Scopus + topik + impor; `/kering`, `/otomatis`), `4-pasang-jadwal-bulanan` (Task Scheduler). File `.bat` wajib CRLF |
 | `skrip/.env` | Rahasia: koneksi database dan kunci API. Jangan dibaca atau ditampilkan |
 | `tests/` | Uji lokal: PGlite dengan migrasi asli, tiruan layanan Google, server Scopus tiruan |
 | `README.md` | Panduan lengkap untuk manusia: A form kegiatan, B Scopus, C dashboard, D Sheet peneliti, E indikator kinerja |

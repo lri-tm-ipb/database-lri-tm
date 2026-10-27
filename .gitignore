@@ -20,3 +20,6 @@ impor*.sql
 
 # Status lokal Netlify CLI
 dasbor/.netlify/
+
+# Catatan hasil pembaruan bulanan
+skrip/log/

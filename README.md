@@ -89,6 +89,8 @@ E. Sheet Rekap Input LRI-TM → Rekap.gs (proyek Apps Script admin, tiap malam) 
 | `skrip/ambil_scopus.py` | Mengambil data Scopus ke database | **Perlu dijalankan dari jaringan IPB (bagian B)** |
 | `skrip/impor_topik.py` | Mengimpor topik riset dari proyek `lri-tm-topik` ke database | 27 topik sudah diimpor (22 Oktober 2026) |
 | `skrip/1-uji-coba.bat`, `skrip/2-ambil-semua.bat` | Menjalankan `ambil_scopus.py` di Windows dengan klik dua kali | |
+| `skrip/3-perbarui-bulanan.bat` | Pembaruan bulanan sekali klik: ambil Scopus, perbarui topik di `lri-tm-topik`, impor topik. `/kering` = periksa tanpa menyimpan, `/otomatis` = tanpa jeda, log ke `skrip/log/` | Diuji 27 Oktober 2026 dengan `/kering` |
+| `skrip/4-pasang-jadwal-bulanan.bat` | Memasang jadwal Task Scheduler: `3-perbarui-bulanan.bat /otomatis` tiap tanggal 1 pukul 07.00, jalan begitu komputer menyala kalau terlewat. `/hapus` = hapus jadwal | Belum dipasang di komputer mana pun |
 | `skrip/BACA-SAYA.txt` | Petunjuk singkat untuk staf yang menjalankan pengambilan Scopus | |
 | `skrip/.env.contoh`, `skrip/requirements.txt` | Contoh pengaturan dan daftar paket Python | |
 | `tests/` | Uji otomatis lokal, untuk pengembangan lanjutan | Opsional |
@@ -328,6 +330,8 @@ pip install -r requirements.txt
 #### B5. Jalankan
 
 Di Windows, cukup klik dua kali `1-uji-coba.bat` (3 peneliti), lalu `2-ambil-semua.bat`.
+Untuk pembaruan bulanan lengkap (Scopus, topik, impor topik) pakai `3-perbarui-bulanan.bat`;
+lihat `skrip/BACA-SAYA.txt`.
 Keduanya memasang paket Python yang dibutuhkan secara otomatis, jadi langkah B4 bisa
 dilewati. Di sistem lain, atau lewat terminal:
 
@@ -721,7 +725,9 @@ Peneliti dan Scopus:
 - Semua publikasi di profil ikut terambil, termasuk yang terbit sebelum bergabung dengan
   LRI. Afiliasi penulis belum disimpan, jadi publikasi belum bisa dipilah menurut afiliasi
   IPB; pemilahan menurut tahun bisa lewat kolom `tahun` atau `--tahun-mulai`.
-- Skrip dijalankan manual dari jaringan IPB, belum terjadwal.
+- Pembaruan bulanan bisa sekali klik (`skrip/3-perbarui-bulanan.bat`) dan dijadwalkan
+  (`skrip/4-pasang-jadwal-bulanan.bat`), tetapi harus di komputer yang ada di jaringan IPB
+  dan sudah memasang proyek `lri-tm-topik`. Jadwalnya belum dipasang di komputer LRI.
 
 Dashboard (bagian C):
 - Unit tiap publikasi mengikuti keanggotaan peneliti periode terbaru, bukan unit saat

@@ -27,6 +27,21 @@ Hasilnya langsung masuk Supabase. Publikasi yang sudah ada diperbarui, tidak
 digandakan, dan peneliti yang paling lama belum diambil didahulukan. Jadi skrip
 aman dijalankan ulang kapan saja.
 
+PEMBARUAN BULANAN SEKALI KLIK (Scopus + topik riset)
+3-perbarui-bulanan.bat menjalankan tiga langkah berurutan dan berhenti kalau ada yang gagal:
+  1. ambil data Scopus (sama dengan 2-ambil-semua.bat)
+  2. tempelkan publikasi baru ke topik di proyek lri-tm-topik
+  3. masukkan topik ke database
+Syarat: jaringan atau VPN IPB, dan proyek lri-tm-topik sudah terpasang (folder .venv ada).
+Kalau folder proyek topik bukan D:\Users\Downloads\lri-tm-topik, tambahkan baris
+FOLDER_TOPIK=<folder proyek topik> di file .env.
+- Periksa dulu tanpa menyimpan: buka Command Prompt di folder ini, lalu ketik
+    3-perbarui-bulanan.bat /kering
+- Jadwal otomatis tiap tanggal 1 pukul 07.00: klik dua kali 4-pasang-jadwal-bulanan.bat
+  sekali saja. Kalau komputer mati pada jam itu, pembaruan berjalan begitu komputer
+  menyala. Hasil tiap pembaruan tersimpan di folder log. Untuk menghapus jadwal:
+    4-pasang-jadwal-bulanan.bat /hapus
+
 KALAU MUNCUL PESAN
 - "Scopus menolak akses (401)": laptop belum di jaringan atau VPN IPB, atau kunci API
   salah. Kalau tetap ditolak padahal sudah di jaringan IPB, hubungi Perpustakaan IPB.
