@@ -1,0 +1,49 @@
+PENGAMBILAN DATA SCOPUS UNTUK DATABASE LRI
+==========================================
+
+Skrip di folder ini mengambil daftar publikasi dan metrik Scopus (h-index, jumlah
+dokumen, jumlah sitasi) untuk peneliti LRI-TM, lalu menyimpannya ke database
+Supabase LRI: tabel publikasi, penulis_publikasi, dan metrik_scopus.
+
+PERSIAPAN (sekali saja)
+1. Buat kunci API Elsevier di https://dev.elsevier.com. Masuk dengan akun Elsevier,
+   lalu buat kunci baru di menu "My API Key".
+2. Buka file .env di folder ini dengan Notepad (klik kanan -> Open with -> Notepad).
+   Isi baris SCOPUS_API_KEY= dengan kunci tadi, lalu simpan.
+   DATABASE_URL harus berisi connection string role pengambil_scopus (README langkah
+   B2-B3). Di laptop yang sudah disiapkan, baris ini sudah terisi; jangan diubah.
+   Jangan bagikan file .env ke siapa pun.
+3. Python 3.10 atau lebih baru harus terpasang. Cek di Command Prompt: py --version
+
+MENGAMBIL DATA (sebulan sekali cukup)
+1. Sambungkan laptop ke jaringan IPB atau VPN IPB. Scopus hanya memberi data ke
+   permintaan dari jaringan IPB.
+2. Klik dua kali 1-uji-coba.bat. Skrip mengambil data 3 peneliti dan menampilkan
+   hasilnya di jendela hitam. Jendela tetap terbuka sampai ditekan tombol apa saja.
+3. Kalau berhasil, klik dua kali 2-ambil-semua.bat untuk semua peneliti yang punya
+   ID Scopus (beberapa menit).
+
+Hasilnya langsung masuk Supabase. Publikasi yang sudah ada diperbarui, tidak
+digandakan, dan peneliti yang paling lama belum diambil didahulukan. Jadi skrip
+aman dijalankan ulang kapan saja.
+
+KALAU MUNCUL PESAN
+- "Scopus menolak akses (401)": laptop belum di jaringan atau VPN IPB, atau kunci API
+  salah. Kalau tetap ditolak padahal sudah di jaringan IPB, hubungi Perpustakaan IPB.
+- "Kuota mingguan kunci API habis": jalankan lagi minggu depan.
+- "(tanpa abstrak)" atau "metrik profil dilewati": data lain tetap tersimpan.
+- "Tenant or user not found": di file .env, ganti "aws-1-" menjadi "aws-0-" pada
+  baris DATABASE_URL (atau sebaliknya), simpan, lalu jalankan lagi.
+- "password authentication failed": tunggu satu menit lalu jalankan lagi.
+- "Python tidak ditemukan": pasang Python dari https://www.python.org/downloads/ dan
+  centang "Add python.exe to PATH" saat memasang.
+
+MENJALANKAN DARI ANACONDA PROMPT ATAU TERMINAL
+Buka terminal di folder ini (di File Explorer: klik kanan di dalam folder ->
+Open in Terminal), atau pindah ke folder ini dengan perintah cd, lalu:
+  python -m pip install -r requirements.txt
+  python ambil_scopus.py --batas 3
+  python ambil_scopus.py
+
+Pilihan lain: --tahun-mulai 2023 (hanya publikasi sejak 2023), --kering (ambil
+tanpa menyimpan, untuk memeriksa akses).

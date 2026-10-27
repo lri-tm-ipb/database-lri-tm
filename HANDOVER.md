@@ -1,0 +1,358 @@
+# Handover: data peneliti tiap pusat → Scopus → Supabase
+
+Diperbarui 26 Oktober 2026 oleh sesi Claude Code di laptop ini. Tugas 0–3 selesai
+(dashboard topik sudah di-push, 27 topik sudah di Supabase). Tugas 4 tinggal konfirmasi
+empat ID ke pusat. Tugas 5 selesai: dashboard live di https://dasbor-lri-tm.netlify.app;
+tinggal ditempel di situs LRI. Tugas 7 (Google Sheet peneliti) selesai dan sudah dipakai:
+kiriman pertama 26 Oktober, 52 baris sesuai. Tugas 8 (Rekap Input LRI-TM ke dashboard)
+selesai dan tampil di dashboard; tinggal memastikan pemicu harian dan mengubah teks Petunjuk. Sisa pekerjaan Haidar ada di
+"6. Berikutnya".
+
+## Tujuan
+
+Data Scopus peneliti tiap pusat LRI-TM tampil di dashboard. Syaratnya, data itu masuk
+dulu sebagai tabel di Supabase. Dashboard dibuat setelahnya.
+
+## Sudah selesai
+
+- **Database.** 9 migrasi terpasang (ke-6 dan ke-7 dibuat 22 Oktober: `simpan_topik` dan
+  `dasbor`; ke-8 `sheet_peneliti` dan ke-9 `rekap_indikator` 26 Oktober). Advisor
+  keamanan (dicek 26 Oktober) hanya berisi INFO `rls_enabled_no_policy` (disengaja) dan
+  WARN `anon/authenticated_security_definer_function_executable` untuk 11 fungsi `dasbor`
+  (pengecualian publik yang disetujui). WARN `pg_net` sudah hilang.
+- **Peneliti 2026.** 51 peneliti diimpor dari `Peneliti_Dosen_Pusat_Studi_LRITM_2026.xlsx`
+  (Hendri Wijaya tercatat di SBRC dan BRAIN). Per unit: BIOTECH 15, PSSP 13, SBRC 10,
+  BRAIN 8, CREATA 2, SAWIT 2, LRI-TM 2.
+- **Data dari proyek topik lama** (`D:\Users\Downloads\lri-tm-topik`), dimuat 22 Oktober:
+  - Dari `data/reference/peneliti_master_scopus.csv` (diverifikasi lewat DOI):
+    - ID Scopus Edy Hartulistiyoso: 16067138300.
+    - Profil kedua di `profil_scopus_tambahan`: Anas 59676254400, Wisnu 59727946300,
+      Fitriya 59557524100.
+    - Sekarang 35 peneliti punya ID Scopus.
+  - 260 publikasi 2023–2026 dari `data/raw/scopus_cache/ScopusSearch/COMPLETE`,
+    dipetakan dengan `ambil_scopus.ubah_entri`. `diambil_pada` = 24 September 2026, yaitu
+    tanggal cache. Penulisnya dicocokkan lewat authid Scopus ke semua ID di database:
+    270 tautan ke 24 peneliti. Per unit: LRI-TM 74, BIOTECH 46, CREATA 37, PSSP 36,
+    SBRC 31, BRAIN 5, SAWIT 4. Abstrak, kata kunci, dan metrik sengaja belum dimuat.
+  - 20 topik dari `output/tabel_validasi_topik_scopus.csv` ke tabel `topik` (model
+    `bertopic_lri_tm_scopus`), plus topik tiap publikasi dari
+    `data/processed/publikasi_scopus_topik.parquet`.
+  - 34 publikasi hanya ditulis Budi Mulyanto atau Supijatno. Haidar memutuskan keduanya
+    tidak masuk daftar peneliti 2026, jadi publikasi itu tersimpan tanpa penulis LRI.
+  - Semua isi sudah dicek dengan checksum terhadap file sumber dan cocok.
+- **`skrip/ambil_scopus.py`** mengambil dari semua profil (kueri `AU-ID(a) OR AU-ID(b)`),
+  membersihkan tag `<inf>` dan `<sup>` di judul dan abstrak, dan tetap berjalan kalau
+  metrik ditolak. Lulus 13 uji Python.
+- **`skrip/.env`** berisi `DATABASE_URL` untuk role `pengambil_scopus` (Session pooler,
+  host `aws-0-ap-southeast-1`; host `aws-1-` tidak mengenali proyek ini) dan
+  `SCOPUS_API_KEY`. Kata sandi dibuat di laptop ini dan tidak pernah lewat chat.
+  - Jangan menyarankan `private.atur_kata_sandi_pengambil_scopus()` untuk laptop ini,
+    karena fungsi itu mengganti kata sandi sehingga `.env` tidak cocok lagi.
+- **Konfigurasi Claude Code (Tugas 0).** `.claude/settings.json` melarang Claude membaca
+  atau mengubah `.env`. `.mcp.json` berisi server `supabase` (read-only, hanya proyek
+  ini). Server itu aktif setelah Claude Code dibuka ulang di folder ini, disetujui, dan
+  login ke organisasi "LRI-TM Database" (`/mcp` dari terminal `claude`).
+- **Pengambilan Scopus pertama (Tugas 1–2), 22 Oktober**, dari jaringan Haidar:
+  - Uji coba `--batas 3` lalu pengambilan penuh: 35 dari 35 peneliti berhasil, 0 gagal,
+    semua dengan view COMPLETE (berabstrak). `metrik_scopus` berisi 35 baris.
+  - 1.449 publikasi (1.415 dengan penulis LRI, 34 tanpa), 1.559 tautan penulis.
+    Publikasi tertaut tiap peneliti sama dengan jumlah dokumen profil Scopus-nya
+    (+1 untuk Anas, Wisnu, Fitriya karena profil kedua).
+  - 551 publikasi 2023–2026 lama diperbarui. Yang tidak diperbarui hanya 34 publikasi
+    tanpa penulis LRI, sehingga abstrak dan kata kuncinya masih kosong.
+  - 18 publikasi memang tanpa abstrak di Scopus (editorial, erratum, note, dan
+    sebagian artikel). 1 publikasi bertahun 2027 (BIOTECH, terbit 15 Januari 2027).
+  - Sisa kuota Scopus Search minggu itu: 19.909.
+
+  | Unit | ≤2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 | 2027 | Total | Ber-ID / peneliti |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | BIOTECH | 243 | 50 | 58 | 49 | 54 | 57 | 44 | 67 | 67 | 1 | 690 | 10 / 15 |
+  | BRAIN | 39 | 12 | 16 | 15 | 30 | 17 | 18 | 15 | 11 | 0 | 173 | 7 / 8 |
+  | CREATA | 8 | 4 | 6 | 2 | 10 | 9 | 15 | 7 | 6 | 0 | 67 | 2 / 2 |
+  | LRI-TM | 44 | 14 | 10 | 5 | 13 | 13 | 20 | 23 | 21 | 0 | 163 | 2 / 2 |
+  | PSSP | 22 | 9 | 16 | 8 | 8 | 22 | 18 | 23 | 18 | 0 | 144 | 10 / 13 |
+  | SAWIT | 32 | 11 | 13 | 16 | 8 | 9 | 9 | 15 | 7 | 0 | 120 | 2 / 2 |
+  | SBRC | 13 | 6 | 10 | 11 | 13 | 10 | 14 | 2 | 8 | 0 | 87 | 3 / 10 |
+  | Semua (unik) | 398 | 103 | 127 | 103 | 132 | 132 | 132 | 151 | 136 | 1 | 1.415 | 35 / 51 |
+
+  Angka per unit dihitung lewat keanggotaan `peneliti_pusat` periode 2026. Tabel di atas
+  dari pengambilan pertama (35 peneliti); angka sekarang lebih besar, lihat di bawah.
+- **Pengambilan susulan, 22 Oktober** (lihat Tugas 4): Antonius dan Miftahudin dengan ID
+  yang benar, lalu 14 peneliti yang ID-nya dicari lewat nama. Sekarang **50 dari 51
+  peneliti** punya ID Scopus (56 ID termasuk profil tambahan), `metrik_scopus` 50 baris,
+  1.964 publikasi, 774 di antaranya 2023+ dengan penulis LRI. Semua berhasil, 0 gagal.
+
+## Menjalankan ulang pengambilan
+
+Syarat: laptop di jaringan IPB atau VPN IPB, dan role `pengambil_scopus` bisa login
+(`select rolcanlogin from pg_roles where rolname = 'pengambil_scopus'` harus `true`).
+Jalankan `python skrip/ambil_scopus.py`; peneliti yang paling lama belum diambil
+didahulukan. Rekap per unit per tahun:
+
+```sql
+select u.kode, p.tahun, count(distinct p.id) as publikasi
+from public.publikasi p
+join public.penulis_publikasi pp on pp.publikasi_id = p.id
+join public.peneliti_pusat ps on ps.peneliti_id = pp.peneliti_id and ps.periode = 2026
+join public.pusat u on u.id = ps.pusat_id
+group by u.kode, p.tahun
+order by u.kode, p.tahun;
+```
+
+## Tugas
+
+Tugas 0 (konfigurasi Claude Code), 1 (uji coba), dan 2 (ambil semua) selesai; lihat
+"Sudah selesai" di atas.
+
+### 3. Topik untuk publikasi baru
+
+Keputusan Haidar: cakupan 2023 ke atas saja, model dilatih ulang, dan jalur "skrip di
+proyek ini" (proyek topik menghasilkan topik, proyek ini mengimpornya ke Supabase).
+Proyek `lri-tm-topik` punya `CLAUDE.md` sendiri: jelaskan rencana, tunggu persetujuan,
+satu tahap per waktu.
+
+Selesai di `lri-tm-topik` (8 commit, **sudah di-push** 22 Oktober, `238fc50..1ac361a`):
+
+1. Daftar peneliti disamakan dengan daftar 2026: 50 peneliti, 56 Author ID. Budi
+   Mulyanto dan Supijatno dikeluarkan.
+2. `02_tarik_publikasi_scopus.py` kini memakai `refresh=7` hari. Sebelumnya cache
+   pybliometrics dipakai selamanya, sehingga pembaruan bulanan di laptop tidak pernah
+   menarik data baru. Cache lama diarsipkan di `data/raw/scopus_cache_arsip_20261022`.
+3. Model dilatih ulang: **27 topik dari 773 publikasi** (2023–2027), setelan
+   `n_neighbors=8`, `min_topic_size=8`, `eom`. Nama 27 topik disetujui Haidar. Tabel
+   model sebelumnya diarsipkan di `output/arsip/`.
+4. JSON dashboard dan `site/` diperbarui (773 publikasi, 27 topik, 49 peneliti), dicek di
+   browser lewat server lokal (`.claude/launch.json` di proyek ini, konfigurasi
+   `dashboard-topik-site`). Kotak angka peneliti kini berlabel "Peneliti dengan Profil
+   Scopus" dan keterangan cakupan menyebut jumlahnya (dihitung dari data).
+   - Alamat asli dashboard topik: https://datapeneliti.netlify.app (situs Netlify
+     `datapeneliti`, branch master). Sudah menampilkan data 22 Oktober (773 publikasi).
+     Alamat `lri-tm-topik.netlify.app` di README proyek topik hanya contoh.
+
+Selesai di proyek ini (tahap 5):
+
+- Migrasi `20261022062437_simpan_topik.sql` (dipasang lewat konektor Supabase atas izin
+  Haidar): `private.simpan_topik(model, data)` untuk `pengambil_scopus`.
+- `skrip/impor_topik.py` (butuh `pyarrow`, sudah di `requirements.txt`).
+- Diimpor sebagai model `bertopic_lri_tm_scopus_2026_10`: 27 topik, 773 publikasi, 0 EID
+  tidak dikenal, 0 publikasi bertopik ganda. Jumlah per topik sama persis dengan JSON
+  dashboard. Model lama `bertopic_lri_tm_scopus` (20 topik, 260 tautan) **dibiarkan
+  sebagai arsip** (22 Oktober): dashboard memakai model yang paling akhir diimpor, jadi
+  model lama tidak tampil. Kalau ingin dihapus, Haidar menjalankan di SQL Editor:
+  `delete from public.topik where model = 'bertopic_lri_tm_scopus';` (tautannya ikut
+  terhapus lewat `on delete cascade`).
+- Uji: 55 SQL + 19 Apps Script + 19 Python, semua lulus. Node.js 24 LTS dipasang (winget)
+  karena sebelumnya belum ada di laptop ini.
+
+**Alur bulanan sekarang:** `ambil_scopus.py` (proyek ini) → pembaruan bulanan proyek
+topik (`perbarui_data.bat`, lalu `terbitkan_data.bat`) → `impor_topik.py` (proyek ini).
+
+### 4. Temuan data untuk dicek bersama pusat
+
+- ~~Miftahudin/Antonius~~ Selesai 22 Oktober: ID 7409801185 ternyata milik M. Miftahudin
+  (dicek ke Scopus). Haidar membetulkannya lewat SQL Editor: Antonius → 6603510946,
+  Miftahudin → 7409801185 + profil kedua 57323986300; 74 tautan publikasi dan metriknya
+  dipindah ke Miftahudin, lalu keduanya diambil ulang. Sekarang 36 peneliti ber-ID.
+- ~~15 peneliti tanpa ID~~ 14 ditemukan 22 Oktober lewat nama di Scopus, dibuktikan
+  lewat afiliasi, bidang, dan publikasi bersama rekan LRI; Haidar menyimpannya lewat SQL
+  Editor. Ejaan di daftar 2026 dibetulkan untuk Nisa Rachmania Mubarik dan Wilhelmus
+  Terang Arga Sanjaya. Moh. Yani punya dua profil tambahan.
+  - **Perlu dikonfirmasi ke pusat** (tercatat di kolom `catatan`): Moh. Yani (profil
+    hanya "Yani, M."), Deasy Kuncoro (profil "Kuncoro, D. K.R."), Indika Mansur (di
+    Scopus "Irdika Mansur"; nama di database belum diubah), Puspita Lisdiyanti
+    (afiliasi BRIN/UGM, belum pernah menulis bersama rekan LRI).
+  - Alysa Kamira Kurniani Tirta tidak punya profil Scopus.
+  - Maryati Surya punya profil (1 publikasi, 2020), jadi tidak muncul di peta topik 2023+.
+- Afiliasi terkini di Scopus bukan IPB (orangnya sudah benar menurut publikasinya):
+  Siti Nikmatin (Universitas Halu Oleo), Nizmah Jatisari Hidayah (Indonesian
+  Agricultural Engineering Polytechnic), Verry Surya Hendrawan (UMCI).
+- `lri-tm-topik/data/reference/bukti_kandidat_scopus.csv` berisi kandidat ID dengan
+  bukti DOI, tetapi hanya untuk 12 peneliti proyek lama.
+- **Daftar induk peneliti baru** (22 Oktober; sejak 26 Oktober digantikan Google Sheet
+  "Peneliti LRI-TM", lihat Tugas 7): `Peneliti_LRITM_2026_terkini.xlsx` di Drive
+  haidarmuhammad15@gmail.com, id `1wCQMZH8LVmNAcEYn8X524acxzAiR3gVx`. Dibuat dari database
+  (52 baris), format sama dengan file 2026 lama sehingga bisa langsung dibaca
+  `impor_peneliti.py`; dicek: 0 beda dengan database. File lama
+  `Peneliti_Dosen_Pusat_Studi_LRITM_2026.xlsx` (milik lri_tech@apps.ipb.ac.id) jangan
+  diimpor ulang karena masih memuat ID Antonius yang salah dan ejaan lama Nisa/Wilhelmus.
+
+### 5. Dashboard live dari Supabase
+
+Keputusan Haidar (22 Oktober): dashboard membaca langsung dari Supabase lewat schema
+`dasbor` + publishable key; menampilkan publikasi (daftar dengan tautan Scopus), metrik
+profil peneliti, topik, dan kegiatan dari form. Haidar memutuskan menerbitkan tanpa
+menunggu konfirmasi Perpustakaan IPB (README bagian B menyarankan konfirmasi).
+
+Selesai:
+- Migrasi `20261022064922_dasbor.sql` (lewat konektor atas izin Haidar). Haidar menambahkan
+  `dasbor` di Settings → Data API → Exposed schemas. Diuji dari luar dengan publishable
+  key: 9 fungsi jalan; tabel `public`, schema `private`, dan permintaan tanpa kunci
+  ditolak. Security Advisor tidak bertambah.
+- `dasbor/index.html`: angka utama, tabel unit (bisa diklik), publikasi per tahun,
+  kegiatan per bulan, topik (klik batang = saring publikasi), tabel peneliti (bisa
+  diurutkan), daftar publikasi (cari, tahun, topik, halaman), daftar kegiatan. Dicek di
+  browser (lebar desktop dan ponsel, terang/gelap); tidak ada galat di konsol. Server
+  lokal: konfigurasi `dasbor-lri` di `.claude/launch.json`.
+- Uji: 63 SQL (+8 untuk `dasbor`), 19 Apps Script, 19 Python, semua lulus.
+
+- **Terbit di Netlify (22 Oktober):** situs terpisah `dasbor-lri-tm` di tim Netlify
+  Haidar, https://dasbor-lri-tm.netlify.app. Dibuat dan di-deploy lewat konektor Netlify
+  di Claude (perintah `npx -y @netlify/mcp@latest --site-id ... --proxy-path ...` yang
+  diberikan konektor, dijalankan **dari dalam folder `dasbor/`** supaya hanya isi folder
+  itu yang terunggah). Site ID: `a189e49e-5d40-4e37-a842-c72917c0fe4a`.
+  - Dicek: data tampil (51 peneliti, 1.930 publikasi, 27 topik), header
+    `frame-ancestors` hanya mengizinkan `lri.ipb.ac.id` dan `*.ipb.ac.id`, berkas lain
+    proyek (misalnya `skrip/.env`) tidak ada di situs.
+  - Mengubah tampilan = deploy ulang dari `dasbor/` (minta perintah baru lewat konektor
+    Netlify, operasi `deploy-site`). Perubahan data tidak perlu deploy ulang.
+
+### 7. Daftar peneliti lewat Google Sheet
+
+Keputusan Haidar (22 Oktober, "ikut rekomendasi"): daftar induk peneliti dipindah ke
+Google Sheet yang tersambung ke database. Data dikirim lewat tombol menu
+**Database LRI → Kirim ke database**, bukan otomatis saat diketik. Kolom Aktif (Ya/Tidak)
+menggantikan penghapusan baris. Hak edit Sheet hanya untuk Haidar/admin LRI-TM.
+Rinciannya di README bagian D.
+
+Selesai 26 Oktober, **sudah terpasang** di Supabase:
+- Migrasi `20261026030004_sheet_peneliti.sql`: kolom `cakupan` di `private.token_form`
+  (`kegiatan` bawaan, atau `peneliti`), sehingga token form tidak berlaku di Sheet dan
+  sebaliknya; `buat_token(nama, cakupan)`; `tanpa_gelar(nama)`; `sinkron_peneliti(baris,
+  periode)`. Hanya bisa dijalankan lewat Edge Function (dicabut dari `anon`,
+  `authenticated`, `service_role`).
+- Edge Function `supabase/functions/terima-peneliti/` (aksi `ping` dan `kirim`, header
+  `x-token`).
+- `apps-script/Peneliti.gs`: menu "Database LRI", menulis hasil tiap baris di kolom
+  Status.
+- Uji: 71 SQL (+8 Sheet peneliti), 19 Apps Script, 10 `uji_sheet_peneliti.mjs`,
+  19 Python, semua lulus (26 Oktober).
+- Google Sheet [Peneliti LRI-TM](https://docs.google.com/spreadsheets/d/1H7xkLZ83mLvs9Yh5pUlo0YlyFY_QgNAGPN9krJQJrVw/edit)
+  di Drive haidarmuhammad15@gmail.com (26 Oktober), dibuat dari database: 52 baris,
+  Aktif = Ya, Status kosong, plus sheet "Petunjuk". Menggantikan
+  `Peneliti_LRITM_2026_terkini.xlsx` (file itu dibiarkan, tidak dipakai lagi).
+- Kiriman pertama disimulasikan di PGlite dengan salinan isi `peneliti`,
+  `peneliti_pusat`, dan `profil_scopus_tambahan` produksi: 52 dari 52 baris "Sesuai",
+  `tanpa_gelar` SQL sama dengan `nama_tanpa_gelar` tersimpan untuk 51 nama. Simulasi itu
+  menemukan bahwa baris "Sesuai" tetap memperbarui `diperbarui_pada`; diperbaiki di
+  migrasi (UPDATE hanya kalau ada yang berubah) dan diuji.
+- Pemasangan (lewat konektor atas izin Haidar, 26 Oktober): migrasi tercatat sebagai
+  versi `20261026030004` (nama file disamakan); md5 isi keenam fungsinya sama dengan
+  PGlite lokal; tidak bisa dijalankan `anon`, `authenticated`, `service_role`. Token
+  `form-kegiatan-lri-tm` otomatis bercakupan `kegiatan`. Edge Function `terima-peneliti`
+  versi 1, `verify_jwt = false`. Diuji dari luar tanpa token asli: GET 405, tanpa token
+  dan token palsu 401, bukan JSON 400; `terima-kegiatan` juga tetap 401 untuk token palsu.
+  Security Advisor tidak bertambah karena migrasi ini.
+
+- Haidar membuat token `sheet-peneliti-lri-tm` (cakupan `peneliti`), menempel
+  `Peneliti.gs` di Sheet, dan mengatur koneksi dengan periode 2026. Kiriman pertama
+  (26 Oktober, 10.16 WIB): 0 baru, 0 diperbarui, 52 sesuai, 0 dikeluarkan, 0 dilewati.
+  Dicek di database: 51 peneliti (semua aktif), 52 keanggotaan 2026, 6 profil tambahan,
+  dan `peneliti.diperbarui_pada` terakhir tetap 22 Oktober, jadi tidak ada baris yang
+  tersentuh.
+
+### 8. Rekap Input LRI-TM (indikator kinerja unit) ke database dan dashboard
+
+Google Sheet "Rekap Input LRI-TM" milik haidarmuhammad15@gmail.com, id
+`1yqLktmBpL5KfCKpPm5gVafEvuzR7-CmzPQUSut7SBo8`: 11 lembar rincian (100 baris per unit,
+kolom Unit sudah terisi), lembar Referensi (dropdown), dan `agg_indikator` (target
+diketik di kolom M per indikator, capaian dengan rumus).
+
+Keputusan Haidar (26 Oktober):
+- a. Publik hanya angka rekap: capaian, target, persentase per indikator dan per unit.
+  Rincian (nama mitra, nama orang, judul, nomor dokumen) disimpan tetapi tidak tampil.
+- b. NIP/NIDN (lembar 6) tidak dikirim ke database sama sekali.
+- c. Dana kerja sama (indikator 3) tidak ditampilkan ke publik dalam bentuk apa pun.
+- d. Pengirim berupa skrip Apps Script terpisah milik akun Haidar (bukan skrip di sheet
+  itu), karena editor sheet bisa membuka Apps Script dan melihat token. Kirim otomatis
+  tiap malam, bisa juga dijalankan manual.
+
+Temuan dari rumus (diekspor 26 Oktober):
+- Rekap menghitung baris yang kolom C-nya (isian pertama) tidak kosong, per unit dan
+  periode, tanpa melihat kolom "Cek sistem". Dana = SUMIFS kolom jumlah. 7b/7c/7d =
+  publikasi dengan Top tier = Ya / Q ranking = Q1 / Kolaborasi = Ya. Status di
+  `data_indikator`: Tercapai >= 100%, Sedang >= 50%, Kritis < 50%. Rata-rata capaian =
+  rata-rata 14 persentase, termasuk dana (67,10%).
+- Ini tidak sesuai Petunjuk aturan 3 ("Baris tanpa isian wajib tidak dihitung"). Baris
+  "Lengkap" saat ini: Kerja sama nasional 16/30, internasional 11/16, dana 38/41, desa
+  4/25, partisipasi internasional 0/24, dosen terlibat 0/99 (NIP kosong), publikasi
+  internasional 14/59, SINTA 6/13, HKI 4/5, postdoc dan mahasiswa 16/60, hasil riset 8/8.
+- Periode semua berisi angka 2026 dan dropdown-nya tahun 2026 sampai 2029, tetapi
+  Petunjuk masih menyebut format "2026-S1".
+- Unit ditulis "PS Sawit" (dikenali sebagai alias SAWIT).
+
+Keputusan lanjutan Haidar (26 Oktober, "setuju dengan saran 1 sampai 3"):
+- Aturan hitung mengikuti rumus rekap (kolom C terisi), bukan hanya baris "Lengkap".
+- Setiap kiriman menyamakan isi database persis dengan sheet, dengan pengaman: kiriman
+  ditolak kalau jumlah baris suatu lembar turun lebih dari separuh (bisa dipaksa).
+- Dashboard menampilkan rata-rata 13 indikator tanpa dana (68,39% per 26 Oktober), dengan
+  label yang jelas.
+- Periode tetap tahun. Haidar sendiri yang mengubah teks Petunjuk di sheet (aturan 3 dan
+  contoh "2026-S1"), karena konektor Google Sheets tidak aktif.
+
+Selesai 26 Oktober (database dan Edge Function **sudah terpasang**, dashboard belum di-deploy):
+- Migrasi `20261026043335_rekap_indikator.sql`: cakupan token `rekap`; tabel
+  `rekap_indikator` (14 indikator dan aturan hitungnya), `rekap_target`, `rekap_baris`;
+  `private.sinkron_rekap`, `private.capaian_rekap`, `private.periode_rekap_terbaru`;
+  `dasbor.indikator` dan `dasbor.indikator_unit` (tanpa dana, tanpa rincian).
+- Edge Function `supabase/functions/terima-rekap/`.
+- `apps-script/Rekap.gs`: untuk proyek Apps Script terpisah milik Haidar. Membaca sheet
+  lewat ID, tidak membaca kolom NIP/NIDN, kirim tiap malam pukul 01.00 lewat pemicu,
+  email ke pemilik skrip kalau gagal.
+- `dasbor/index.html`: bagian "Indikator kinerja unit" setelah tabel Unit (capaian,
+  target, meter persentase, status dengan ikon dan label; mode per unit). Dicek di
+  pratinjau lokal dengan data contoh (gelap, terang, lebar ponsel). Kalau fungsi
+  indikator belum ada, bagian itu hanya menulis "Data indikator belum bisa dimuat" dan
+  bagian lain tetap jalan. Belum di-deploy ke Netlify.
+- Uji: 80 SQL (+9 rekap), 19 Apps Script, 10 Sheet peneliti, 7 `uji_rekap.mjs`,
+  19 Python, semua lulus.
+- Verifikasi dengan isi asli sheet (ekspor 26 Oktober, hanya di laptop): `Rekap.gs`
+  dijalankan terhadap nilai asli, lalu capaian 14 indikator x 7 unit dibandingkan dengan
+  `agg_indikator`: 98 sel, 0 beda. 380 baris dikirim (sekitar 108 ribu karakter). Tidak
+  ada NIP yang tersimpan; angka panjang yang tersisa hanya nomor dokumen dan nominal dana.
+
+- Pemasangan (lewat konektor atas izin Haidar, 26 Oktober): migrasi tercatat sebagai
+  versi `20261026043335` (nama file disamakan); md5 isi kelima fungsinya sama dengan PGlite
+  lokal; tabel rekap ber-RLS dan tertutup untuk `anon`; `rekap_indikator` 14 baris, dana
+  tidak publik; token lama tidak terpengaruh. Edge Function `terima-rekap` versi 1,
+  `verify_jwt = false`. Diuji dari luar: GET 405, tanpa token dan token palsu 401, bukan
+  JSON 400; `dasbor.indikator` 13 baris tanpa dana (periode kosong sebelum kiriman
+  pertama); `rekap_baris` dan schema `private` ditolak. Security Advisor hanya bertambah
+  3 INFO RLS (tabel rekap) dan WARN fungsi `dasbor` untuk `indikator`/`indikator_unit`.
+- Dashboard diperbaiki: sebelum kiriman pertama (periode kosong) bagian indikator menulis
+  "Belum ada data indikator." Dicek terhadap Supabase asli.
+
+- Kiriman pertama (26 Oktober, 11.45 WIB, dari proyek Apps Script Haidar dengan token
+  `rekap-input-lri-tm`): 380 baris di 11 lembar, 14 target periode 2026, 0 baris tanpa
+  periode, 0 NIP tersimpan. Capaian 14 indikator x 7 unit sama dengan `agg_indikator`;
+  `dasbor.indikator` lewat publishable key: 13 indikator, persentase dan status sama
+  dengan `data_indikator`, rata-rata 68,39%, dana tidak ada.
+
+Langkah tersisa:
+1. Pastikan pemicu harian terpasang (`pasangPemicuRekap`). Bukti: `max(diambil_pada)` di
+   `rekap_baris` berganti setelah pukul 01.00 WIB.
+2. ~~Deploy ulang dashboard~~ Selesai 26 Oktober atas izin Haidar (deploy
+   `6adedfd871d8e0eb8198e8f4`, dari folder `dasbor/` lewat konektor Netlify). Dicek di
+   https://dasbor-lri-tm.netlify.app: bagian indikator tampil (13 indikator, rata-rata
+   68,4%, tanpa dana), tidak ada galat di konsol, header `frame-ancestors` tetap, file lain
+   proyek tidak ikut terunggah.
+3. Haidar: ubah teks Petunjuk di sheet Rekap (aturan 3 dan contoh "2026-S1").
+
+### 6. Berikutnya (untuk Haidar)
+
+Pekerjaan di bawah tidak bisa dikerjakan Claude dari laptop ini: menghapus data
+dijalankan Haidar sendiri, sedangkan situs LRI, form kegiatan, dan login `/mcp` memakai
+akun Haidar atau LRI.
+
+- ~~Pembersihan data uji~~ Dicek 26 Oktober: kegiatan `uji-pgnet-1`, token
+  `uji-claude-sementara`, dan ekstensi `pg_net` sudah tidak ada.
+- **Tempel dashboard di situs LRI** (Elementor → widget HTML), cuplikan iframe ada di
+  README bagian C.
+- ~~Form kegiatan: `perbaruiPilihanForm`~~ Dicek 22 Oktober: form "Input kegiatan LRI
+  Teknologi Maju" (milik mhd-haidarabd@apps.ipb.ac.id) sudah berisi 7 pilihan Pusat
+  termasuk BRAIN dan LRI-TM, dan 8 jenis kegiatan, sama persis dengan
+  `private.daftar_pilihan()`. Tidak perlu diubah.
+- **Konfirmasi empat ID Scopus** ke pusat (lihat Tugas 4).
+- **Server MCP `supabase` proyek ini** (read-only): buka `claude` di terminal di folder
+  ini, jalankan `/mcp`, lalu login ke organisasi "LRI-TM Database".
+- **Rekap Input LRI-TM** (lihat Tugas 8): pastikan `pasangPemicuRekap` sudah dijalankan,
+  lalu ubah teks Petunjuk di sheet (aturan 3 dan contoh "2026-S1").

@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dashboard Riset LRI Teknologi Maju</title>
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<style>
+  /* Token warna sama dengan dashboard topik (lri-tm-topik), dari skill dataviz. */
+  :root {
+    color-scheme: light;
+    --page:           #f9f9f7;
+    --surface-1:      #fcfcfb;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --muted:          #898781;
+    --gridline:       #e1e0d9;
+    --border:         rgba(11,11,11,0.10);
+    --series-1:       #2a78d6;
+    --galat:          #b42318;
+    --baik:           #0ca30c;
+    --sedang:         #fab219;
+    --kritis:         #d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page:           #0d0d0d;
+      --surface-1:      #1a1a19;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --muted:          #898781;
+      --gridline:       #2c2c2a;
+      --border:         rgba(255,255,255,0.10);
+      --series-1:       #3987e5;
+      --galat:          #f97066;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page:           #0d0d0d;
+    --surface-1:      #1a1a19;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --muted:          #898781;
+    --gridline:       #2c2c2a;
+    --border:         rgba(255,255,255,0.10);
+    --series-1:       #3987e5;
+    --galat:          #f97066;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  a { color: var(--series-1); }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  header h1 { font-size: 22px; margin: 0 0 4px; }
+  header p.subtitle { color: var(--text-secondary); margin: 0 0 8px; font-size: 14px; max-width: 760px; }
+  header p.info { color: var(--text-secondary); margin: 0 0 20px; font-size: 13px; }
+
+  .filter { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 14px; flex-wrap: wrap; }
+  .galat {
+    border: 1px solid var(--galat); color: var(--galat); border-radius: 8px;
+    padding: 10px 14px; margin-bottom: 16px; font-size: 14px;
+  }
+
+  .stat-tiles { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+  .stat-tile {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    flex: 1;
+    min-width: 150px;
+  }
+  .stat-tile .value { font-size: 26px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .stat-tile .label { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 24px;
+  }
+  .card h2 { font-size: 16px; margin: 0 0 4px; }
+  .card p.hint { color: var(--text-secondary); font-size: 13px; margin: 0 0 12px; }
+  .card p.catatan { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+  .dua-kolom { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 860px) { .dua-kolom { grid-template-columns: 1fr; } }
+
+  .kontrol { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; flex-wrap: wrap; }
+  input[type="search"], select, button {
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--page);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 14px;
+  }
+  input[type="search"] { min-width: 240px; flex: 1; max-width: 360px; }
+  select { max-width: 100%; }
+  button { cursor: pointer; }
+  button:disabled { opacity: 0.4; cursor: default; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--gridline); vertical-align: top; }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.02em;
+       position: sticky; top: 0; background: var(--surface-1); }
+  th.urut { cursor: pointer; user-select: none; }
+  th.urut[aria-sort="ascending"]::after { content: " ▲"; }
+  th.urut[aria-sort="descending"]::after { content: " ▼"; }
+  td.angka, th.angka { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tbody tr:hover { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
+  tr.bisa-klik { cursor: pointer; }
+  tr.terpilih { background: color-mix(in srgb, var(--series-1) 10%, transparent); }
+  .table-scroll { max-height: 440px; overflow: auto; }
+  .kecil { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+  .kosong { color: var(--muted); }
+  .halaman { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--text-secondary); }
+
+  .geser { overflow-x: auto; }
+  .meter { height: 8px; border-radius: 4px; min-width: 110px;
+           background: color-mix(in srgb, var(--warna, var(--muted)) 20%, transparent); }
+  .meter > span { display: block; height: 100%; border-radius: 4px; background: var(--warna, var(--muted)); }
+  td.persen { min-width: 150px; }
+  td.persen .kecil { margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .status { white-space: nowrap; }
+  .status .ikon { color: var(--warna); font-weight: 700; display: inline-block; width: 1.1em;
+                  margin-right: 4px; text-align: center; }
+
+  footer { color: var(--muted); font-size: 12px; margin-top: 32px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Dashboard Riset LRI Teknologi Maju</h1>
+    <p class="subtitle">
+      Peneliti, publikasi terindeks Scopus, topik riset, dan kegiatan unit di bawah Lembaga Riset
+      Internasional Teknologi Maju (LRI TM), IPB University. Data dibaca langsung dari database LRI.
+    </p>
+    <p class="info" id="info-data">Memuat data…</p>
+  </header>
+
+  <div class="filter">
+    <label for="pilih-unit">Unit:</label>
+    <select id="pilih-unit"><option value="">Semua unit</option></select>
+  </div>
+  <div id="galat" class="galat" role="alert" hidden></div>
+
+  <section class="stat-tiles" id="stat-tiles" aria-live="polite"></section>
+
+  <section class="card">
+    <h2>Unit</h2>
+    <p class="hint">Klik baris untuk melihat satu unit; klik lagi untuk kembali ke semua unit.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th>Unit</th><th class="angka">Peneliti</th><th class="angka">Dengan profil Scopus</th>
+          <th class="angka">Publikasi</th><th class="angka">Kegiatan</th>
+        </tr></thead>
+        <tbody id="tabel-unit"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="kartu-indikator">
+    <h2>Indikator kinerja unit</h2>
+    <p class="hint" id="hint-indikator"></p>
+    <div class="geser">
+      <table>
+        <thead><tr>
+          <th>Indikator</th><th class="angka">Capaian</th><th class="angka">Target</th>
+          <th>Persentase</th><th>Status</th>
+        </tr></thead>
+        <tbody id="tabel-indikator"><tr><td colspan="5" class="kosong">Memuat…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="catatan">
+      Sumber: laporan unit lewat Rekap Input LRI-TM, bukan Scopus. Setiap baris yang diisi unit dihitung
+      satu capaian. Status: Tercapai bila capaian mencapai target, Sedang bila setidaknya separuh target,
+      Kritis bila kurang dari separuh. Dana kerja sama tidak ditampilkan.
+    </p>
+  </section>
+
+  <div class="dua-kolom">
+    <section class="card">
+      <h2>Publikasi per tahun</h2>
+      <p class="hint" id="hint-tahun"></p>
+      <div id="grafik-tahun" style="height: 320px;"></div>
+    </section>
+    <section class="card">
+      <h2>Kegiatan per bulan</h2>
+      <p class="hint">Kegiatan yang dilaporkan unit lewat form kegiatan.</p>
+      <div id="grafik-kegiatan" style="height: 320px;"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Topik riset</h2>
+    <p class="hint">
+      Publikasi sejak 2023, dikelompokkan otomatis dari judul dan abstrak dengan BERTopic.
+      Klik batang untuk melihat publikasinya.
+    </p>
+    <div id="grafik-topik" style="height: 520px;"></div>
+  </section>
+
+  <section class="card">
+    <h2>Peneliti</h2>
+    <p class="hint">
+      Metrik profil Scopus tiap peneliti (h-index, jumlah dokumen, dan jumlah sitasi profil).
+      Peneliti yang belum punya profil Scopus tetap ditampilkan. Klik judul kolom untuk mengurutkan.
+    </p>
+    <div class="table-scroll">
+      <table id="tabel-peneliti">
+        <thead><tr>
+          <th class="urut" data-kunci="nama_tanpa_gelar">Nama</th>
+          <th>Unit</th>
+          <th class="urut angka" data-kunci="jumlah_publikasi">Publikasi</th>
+          <th class="urut angka" data-kunci="publikasi_sejak_2023">Sejak 2023</th>
+          <th class="urut angka" data-kunci="h_index">h-index</th>
+          <th class="urut angka" data-kunci="jumlah_dokumen">Dokumen</th>
+          <th class="urut angka" data-kunci="jumlah_sitasi">Sitasi profil</th>
+          <th>Profil</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="catatan">Sumber metrik: profil penulis di Scopus (Elsevier).</p>
+  </section>
+
+  <section class="card">
+    <h2>Publikasi</h2>
+    <div class="kontrol">
+      <input type="search" id="cari-publikasi" placeholder="Cari judul atau nama jurnal" aria-label="Cari publikasi">
+      <select id="pilih-tahun" aria-label="Tahun"><option value="">Semua tahun</option></select>
+      <select id="pilih-topik" aria-label="Topik"><option value="">Semua topik</option></select>
+    </div>
+    <p class="hint" id="info-publikasi"></p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th>Tahun</th><th>Judul</th><th>Penulis LRI</th><th>Topik</th><th class="angka">Sitasi</th>
+        </tr></thead>
+        <tbody id="tabel-publikasi"></tbody>
+      </table>
+    </div>
+    <div class="halaman">
+      <button id="pub-sebelum" type="button">Sebelumnya</button>
+      <span id="pub-halaman"></span>
+      <button id="pub-berikut" type="button">Berikutnya</button>
+    </div>
+    <p class="catatan">
+      Sumber: Scopus (Elsevier). Judul menuju halaman publikasi di Scopus. Sitasi adalah jumlah sitasi
+      tiap publikasi menurut Scopus.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>Kegiatan</h2>
+    <div class="kontrol">
+      <input type="search" id="cari-kegiatan" placeholder="Cari nama kegiatan atau lokasi" aria-label="Cari kegiatan">
+      <select id="pilih-jenis" aria-label="Jenis kegiatan"><option value="">Semua jenis</option></select>
+    </div>
+    <p class="hint" id="info-kegiatan"></p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th>Tanggal</th><th>Kegiatan</th><th>Unit</th><th>Jenis</th><th>Lokasi</th><th class="angka">Peserta</th>
+        </tr></thead>
+        <tbody id="tabel-kegiatan"></tbody>
+      </table>
+    </div>
+    <div class="halaman">
+      <button id="keg-sebelum" type="button">Sebelumnya</button>
+      <span id="keg-halaman"></span>
+      <button id="keg-berikut" type="button">Berikutnya</button>
+    </div>
+  </section>
+
+  <footer>
+    <p>
+      Sumber data publikasi dan metrik: Scopus (Elsevier), diambil lewat Scopus API atas langganan
+      IPB University. Abstrak tidak ditampilkan. Kegiatan: laporan unit lewat form kegiatan LRI.
+      Indikator kinerja: laporan unit lewat Rekap Input LRI-TM.<br>
+      Lembaga Riset Internasional Teknologi Maju, IPB University.
+    </p>
+  </footer>
+</div>
+
+<script>
+// Data dibaca dari Supabase lewat Data API (schema dasbor).
+// Publishable key memang dibuat untuk halaman publik: dengan kunci ini hanya
+// fungsi di schema dasbor yang bisa dipanggil, tabel database tetap tertutup.
+const SUPABASE_URL = 'https://jqwuaepryecrlpvarldb.supabase.co';
+const KUNCI_PUBLIK = 'sb_publishable_BmIflS-TSGyVoGk6uQjhQA_1cqz20Nf';
+const PER_HALAMAN = 25;
+const TOPIK_DITAMPILKAN = 15;
+
+const keadaan = {
+  unit: '', ringkasan: null, daftarUnit: [], perTahun: [], topik: [], peneliti: [],
+  indikator: undefined, indikatorUnit: [],   // undefined = belum dimuat, null = gagal dimuat
+  urutPeneliti: { kunci: 'nama_tanpa_gelar', naik: true },
+  pub: { halaman: 0, cari: '', tahun: '', topik: '' },
+  keg: { halaman: 0, cari: '', jenis: '' },
+};
+
+async function rpc(fungsi, param = {}) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(param)) {
+    if (v !== null && v !== undefined && v !== '') q.set(k, v);
+  }
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fungsi}?${q}`, {
+    headers: { apikey: KUNCI_PUBLIK, 'Accept-Profile': 'dasbor' },
+  });
+  if (!res.ok) {
+    let pesan = `kode ${res.status}`;
+    try { pesan = (await res.json()).message || pesan; } catch (_) { /* bukan JSON */ }
+    throw new Error(`${fungsi}: ${pesan}`);
+  }
+  return res.json();
+}
+
+// ---------------------------------------------------------------- bantuan
+const $ = (id) => document.getElementById(id);
+const angka = (n) => (n === null || n === undefined ? '–' : Number(n).toLocaleString('id-ID'));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
+  (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tanggal = (d, gaya = 'long') => (d ? new Date(d + 'T00:00:00')
+  .toLocaleDateString('id-ID', { day: 'numeric', month: gaya, year: 'numeric' }) : '–');
+const token = (nama) => getComputedStyle(document.documentElement).getPropertyValue(nama).trim();
+const namaUnit = (kode) => (keadaan.daftarUnit.find((u) => u.kode === kode) || {}).nama_singkat || kode;
+
+function tampilkanGalat(err) {
+  const kotak = $('galat');
+  kotak.hidden = false;
+  kotak.textContent = `Sebagian data belum bisa dimuat (${err.message}). Coba muat ulang halaman beberapa saat lagi.`;
+  console.error(err);
+}
+
+function tundaKetik(fn, jeda = 350) {
+  let t;
+  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), jeda); };
+}
+
+// Halaman ini bisa ditempel di situs LRI lewat iframe. Tingginya dikirim ke
+// halaman induk, sama seperti dashboard topik.
+function kirimTinggi() {
+  parent.postMessage({ jenis: 'tinggi-dashboard-lri', tinggi: document.documentElement.scrollHeight }, '*');
+}
+new ResizeObserver(kirimTinggi).observe(document.body);
+
+function tataLetak(lain = {}) {
+  return {
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    plot_bgcolor: 'rgba(0,0,0,0)',
+    font: { family: 'system-ui, sans-serif', size: 12, color: token('--text-secondary') },
+    margin: { l: 48, r: 12, t: 8, b: 40 },
+    hoverlabel: { bgcolor: token('--surface-1'), bordercolor: token('--border'),
+                  font: { color: token('--text-primary') } },
+    xaxis: { gridcolor: token('--gridline'), linecolor: token('--gridline'), zeroline: false, fixedrange: true },
+    yaxis: { gridcolor: token('--gridline'), linecolor: token('--gridline'), zeroline: false, fixedrange: true },
+    showlegend: false,
+    bargap: 0.25,
+    ...lain,
+  };
+}
+const KONFIG = { displayModeBar: false, responsive: true };
+
+// ---------------------------------------------------------------- ringkasan & unit
+function gambarAngka() {
+  const r = keadaan.ringkasan;
+  const u = keadaan.daftarUnit.find((x) => x.kode === keadaan.unit);
+  const d = u ? {
+    peneliti: u.jumlah_peneliti, scopus: u.peneliti_dengan_scopus,
+    publikasi: u.jumlah_publikasi, kegiatan: u.jumlah_kegiatan,
+  } : {
+    peneliti: r.jumlah_peneliti, scopus: r.peneliti_dengan_scopus,
+    publikasi: r.jumlah_publikasi, kegiatan: r.jumlah_kegiatan,
+  };
+  const ubin = [
+    [angka(d.peneliti), 'Peneliti'],
+    [angka(d.scopus), 'Peneliti dengan profil Scopus'],
+    [angka(d.publikasi), 'Publikasi Scopus'],
+    [angka(keadaan.topik.length), 'Topik riset sejak 2023'],
+    [angka(d.kegiatan), 'Kegiatan tercatat'],
+  ];
+  $('stat-tiles').innerHTML = ubin.map(([nilai, label]) =>
+    `<div class="stat-tile"><div class="value">${nilai}</div><div class="label">${label}</div></div>`).join('');
+}
+
+function gambarTabelUnit() {
+  $('tabel-unit').innerHTML = keadaan.daftarUnit.map((u) => `
+    <tr class="bisa-klik ${u.kode === keadaan.unit ? 'terpilih' : ''}" data-kode="${esc(u.kode)}" tabindex="0">
+      <td>${esc(u.nama_singkat)}<div class="kecil">${esc(u.nama_lengkap)}</div></td>
+      <td class="angka">${angka(u.jumlah_peneliti)}</td>
+      <td class="angka">${angka(u.peneliti_dengan_scopus)}</td>
+      <td class="angka">${angka(u.jumlah_publikasi)}</td>
+      <td class="angka">${angka(u.jumlah_kegiatan)}</td>
+    </tr>`).join('');
+}
+
+// ---------------------------------------------------------------- indikator kinerja
+const STATUS_INDIKATOR = { Tercapai: ['--baik', '✓'], Sedang: ['--sedang', '◐'], Kritis: ['--kritis', '!'] };
+const persen = (p) => (p === null || p === undefined ? '–'
+  : `${(Number(p) * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`);
+
+async function muatIndikator() {
+  try {
+    const [indikator, perUnit] = await Promise.all([rpc('indikator'), rpc('indikator_unit')]);
+    keadaan.indikator = indikator;
+    keadaan.indikatorUnit = perUnit;
+  } catch (err) {
+    // Bagian lain dashboard tetap jalan; cukup bagian ini yang memberi tahu
+    keadaan.indikator = null;
+    console.error(err);
+  }
+  gambarIndikator();
+}
+
+function gambarIndikator() {
+  const daftar = keadaan.indikator;
+  const kosong = (teks) => {
+    $('hint-indikator').textContent = '';
+    $('tabel-indikator').innerHTML = `<tr><td colspan="5" class="kosong">${teks}</td></tr>`;
+  };
+  if (daftar === undefined) return kosong('Memuat…');
+  if (daftar === null) return kosong('Data indikator belum bisa dimuat.');
+  // Sebelum kiriman pertama, fungsi tetap mengembalikan indikator tetapi tanpa periode
+  if (!daftar.length || daftar[0].periode === null) return kosong('Belum ada data indikator.');
+
+  const periode = daftar[0].periode;
+  const bertarget = daftar.filter((x) => x.persentase !== null);
+  const rata = bertarget.length ? bertarget.reduce((s, x) => s + Number(x.persentase), 0) / bertarget.length : null;
+  const unit = keadaan.unit;
+  $('hint-indikator').textContent = unit
+    ? `${namaUnit(unit)}: capaian unit pada periode ${periode}. Target, persentase, dan status berlaku untuk seluruh LRI TM.`
+    : `Capaian seluruh unit pada periode ${periode} dibanding target LRI TM. ` +
+      `Rata-rata capaian ${bertarget.length} indikator bertarget: ${persen(rata)}.`;
+
+  $('tabel-indikator').innerHTML = daftar.map((x) => {
+    const [warna, ikon] = STATUS_INDIKATOR[x.status] || ['--muted', '–'];
+    const lebar = x.persentase === null ? 0 : Math.min(Number(x.persentase), 1) * 100;
+    const milikUnit = unit
+      ? keadaan.indikatorUnit.find((u) => u.kode === x.kode && u.unit === unit) : null;
+    const capaian = unit
+      ? `${angka(milikUnit ? milikUnit.capaian : 0)}<div class="kecil">dari ${angka(x.capaian)} di LRI TM</div>`
+      : angka(x.capaian);
+    const keterangan = x.persentase === null ? 'belum ada target'
+      : `${angka(x.capaian)} dari target ${angka(x.target)} (${persen(x.persentase)})`;
+    return `<tr>
+      <td>${esc(x.indikator)}<div class="kecil">${esc(x.kategori)}</div></td>
+      <td class="angka">${capaian}</td>
+      <td class="angka">${angka(x.target)}</td>
+      <td class="persen" title="${esc(keterangan)}">
+        <div class="meter" style="--warna: var(${warna})" role="img" aria-label="${esc(keterangan)}">
+          <span style="width: ${lebar}%"></span>
+        </div>
+        <div class="kecil">${persen(x.persentase)}</div>
+      </td>
+      <td class="status" style="--warna: var(${warna})">
+        <span class="ikon" aria-hidden="true">${ikon}</span>${x.status ? esc(x.status) : '<span class="kosong">–</span>'}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ---------------------------------------------------------------- grafik
+function gambarGrafikTahun() {
+  const kode = keadaan.unit || 'SEMUA';
+  const baris = keadaan.perTahun.filter((r) => r.kode === kode);
+  const tahunIni = new Date().getFullYear();
+  $('hint-tahun').textContent = `${keadaan.unit ? namaUnit(keadaan.unit) : 'Semua unit'}, publikasi semua tahun ` +
+    `dari peneliti periode ${keadaan.ringkasan.periode}. Tahun ${tahunIni} belum lengkap.`;
+  Plotly.react('grafik-tahun', [{
+    type: 'bar',
+    x: baris.map((r) => r.tahun),
+    y: baris.map((r) => Number(r.jumlah)),
+    marker: { color: token('--series-1'), cornerradius: 4 },
+    hovertemplate: '%{x}: %{y} publikasi<extra></extra>',
+  }], tataLetak({ xaxis: { ...tataLetak().xaxis, dtick: 5, title: { text: '' } } }), KONFIG);
+}
+
+function gambarGrafikTopik() {
+  const atas = keadaan.topik.slice(0, TOPIK_DITAMPILKAN).reverse();
+  Plotly.react('grafik-topik', [{
+    type: 'bar',
+    orientation: 'h',
+    y: atas.map((t) => t.nama),
+    x: atas.map((t) => Number(t.jumlah_publikasi)),
+    customdata: atas.map((t) => [Number(t.jumlah_peneliti), t.nomor]),
+    marker: { color: token('--series-1'), cornerradius: 4 },
+    hovertemplate: '%{y}<br>%{x} publikasi, %{customdata[0]} peneliti<extra></extra>',
+  }], tataLetak({ margin: { l: 12, r: 12, t: 8, b: 32 },
+                  yaxis: { ...tataLetak().yaxis, automargin: true, gridcolor: 'rgba(0,0,0,0)' } }), KONFIG);
+  $('grafik-topik').removeAllListeners?.('plotly_click');
+  $('grafik-topik').on('plotly_click', (e) => {
+    const nomor = e.points[0].customdata[1];
+    $('pilih-topik').value = String(nomor);
+    keadaan.pub.topik = String(nomor);
+    keadaan.pub.halaman = 0;
+    muatPublikasi();
+    $('cari-publikasi').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+}
+
+async function gambarGrafikKegiatan() {
+  const baris = await rpc('kegiatan_per_bulan', { p_unit: keadaan.unit });
+  const perBulan = new Map();
+  for (const r of baris) perBulan.set(r.bulan, (perBulan.get(r.bulan) || 0) + Number(r.jumlah));
+  // Semua bulan dari kegiatan pertama sampai terakhir, termasuk bulan tanpa kegiatan (nilai 0)
+  const bulan = [];
+  const ada = [...perBulan.keys()].sort();
+  if (ada.length) {
+    const akhir = new Date(ada[ada.length - 1] + 'T00:00:00');
+    for (let d = new Date(ada[0] + 'T00:00:00'); d <= akhir; d.setMonth(d.getMonth() + 1)) {
+      bulan.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`);
+    }
+  }
+  const labelBulan = (b) => new Date(b + 'T00:00:00').toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
+  const jenis = [...new Set(baris.map((r) => r.jenis))].sort();
+  const pilih = $('pilih-jenis');
+  const sekarang = pilih.value;
+  pilih.innerHTML = '<option value="">Semua jenis</option>' +
+    jenis.map((j) => `<option value="${esc(j)}">${esc(j)}</option>`).join('');
+  pilih.value = jenis.includes(sekarang) ? sekarang : '';
+  keadaan.keg.jenis = pilih.value;
+  if (!bulan.length) {
+    Plotly.purge('grafik-kegiatan');
+    $('grafik-kegiatan').innerHTML = '<p class="kosong">Belum ada kegiatan tercatat.</p>';
+    return;
+  }
+  $('grafik-kegiatan').innerHTML = '';
+  const nilai = bulan.map((b) => perBulan.get(b) || 0);
+  Plotly.react('grafik-kegiatan', [{
+    type: 'bar',
+    x: bulan.map(labelBulan),
+    y: nilai,
+    marker: { color: token('--series-1'), cornerradius: 4 },
+    hovertemplate: '%{x}: %{y} kegiatan<extra></extra>',
+  }], tataLetak({ xaxis: { ...tataLetak().xaxis, type: 'category' },
+                  yaxis: { ...tataLetak().yaxis, rangemode: 'tozero',
+                           dtick: Math.max(...nilai) <= 5 ? 1 : null } }), KONFIG);
+}
+
+// ---------------------------------------------------------------- peneliti
+function gambarPeneliti() {
+  const { kunci, naik } = keadaan.urutPeneliti;
+  const nilai = (p) => (kunci === 'nama_tanpa_gelar' ? p[kunci].toLowerCase()
+    : (p[kunci] === null ? -1 : Number(p[kunci])));
+  const urut = [...keadaan.peneliti].sort((a, b) => {
+    const x = nilai(a), y = nilai(b);
+    return (x < y ? -1 : x > y ? 1 : 0) * (naik ? 1 : -1);
+  });
+  document.querySelectorAll('#tabel-peneliti th.urut').forEach((th) => {
+    th.setAttribute('aria-sort', th.dataset.kunci === kunci ? (naik ? 'ascending' : 'descending') : 'none');
+  });
+  document.querySelector('#tabel-peneliti tbody').innerHTML = urut.map((p) => `
+    <tr>
+      <td>${esc(p.nama)}</td>
+      <td>${p.unit.map((k) => esc(namaUnit(k))).join(', ')}</td>
+      <td class="angka">${angka(p.jumlah_publikasi)}</td>
+      <td class="angka">${angka(p.publikasi_sejak_2023)}</td>
+      <td class="angka">${angka(p.h_index)}</td>
+      <td class="angka">${angka(p.jumlah_dokumen)}</td>
+      <td class="angka">${angka(p.jumlah_sitasi)}</td>
+      <td>${p.profil_scopus
+        ? `<a href="${esc(p.profil_scopus)}" target="_blank" rel="noopener">Scopus ↗</a>`
+        : '<span class="kosong">belum ada</span>'}</td>
+    </tr>`).join('') || '<tr><td colspan="8" class="kosong">Tidak ada peneliti.</td></tr>';
+}
+
+// ---------------------------------------------------------------- publikasi
+async function muatPublikasi() {
+  const { halaman, cari, tahun, topik } = keadaan.pub;
+  $('tabel-publikasi').innerHTML = '<tr><td colspan="5" class="kosong">Memuat…</td></tr>';
+  try {
+    const baris = await rpc('publikasi', {
+      p_unit: keadaan.unit, p_tahun: tahun, p_topik: topik, p_cari: cari,
+      p_batas: PER_HALAMAN, p_mulai: halaman * PER_HALAMAN,
+    });
+    const total = baris.length ? Number(baris[0].total) : 0;
+    $('tabel-publikasi').innerHTML = baris.map((p) => {
+      const judul = p.tautan_scopus
+        ? `<a href="${esc(p.tautan_scopus)}" target="_blank" rel="noopener">${esc(p.judul)}</a>`
+        : esc(p.judul);
+      const doi = p.doi
+        ? ` · <a href="https://doi.org/${esc(p.doi)}" target="_blank" rel="noopener">DOI</a>` : '';
+      const sumber = [p.nama_sumber, p.jenis_dokumen].filter(Boolean).map(esc).join(' · ');
+      return `<tr>
+        <td class="angka">${esc(p.tahun ?? '–')}</td>
+        <td>${judul}<div class="kecil">${sumber}${doi}</div></td>
+        <td>${p.penulis_lri.map(esc).join(', ')}<div class="kecil">${p.unit.map((k) => esc(namaUnit(k))).join(', ')}</div></td>
+        <td>${p.topik ? esc(p.topik) : '<span class="kosong">–</span>'}</td>
+        <td class="angka">${angka(p.jumlah_sitasi)}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="5" class="kosong">Tidak ada publikasi yang cocok.</td></tr>';
+    const halamanTotal = Math.max(1, Math.ceil(total / PER_HALAMAN));
+    $('info-publikasi').textContent = `${angka(total)} publikasi`;
+    $('pub-halaman').textContent = `Halaman ${halaman + 1} dari ${halamanTotal}`;
+    $('pub-sebelum').disabled = halaman === 0;
+    $('pub-berikut').disabled = halaman + 1 >= halamanTotal;
+  } catch (err) {
+    $('tabel-publikasi').innerHTML = '<tr><td colspan="5" class="kosong">Gagal memuat.</td></tr>';
+    tampilkanGalat(err);
+  }
+}
+
+function isiPilihanPublikasi() {
+  const kode = keadaan.unit || 'SEMUA';
+  const tahun = keadaan.perTahun.filter((r) => r.kode === kode).map((r) => r.tahun).sort((a, b) => b - a);
+  $('pilih-tahun').innerHTML = '<option value="">Semua tahun</option>' +
+    tahun.map((t) => `<option value="${t}">${t}</option>`).join('');
+  const topik = [...keadaan.topik].sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+  $('pilih-topik').innerHTML = '<option value="">Semua topik</option>' +
+    topik.map((t) => `<option value="${t.nomor}">${esc(t.nama)}</option>`).join('');
+  keadaan.pub = { halaman: 0, cari: $('cari-publikasi').value.trim(), tahun: '', topik: '' };
+}
+
+// ---------------------------------------------------------------- kegiatan
+async function muatKegiatan() {
+  const { halaman, cari, jenis } = keadaan.keg;
+  $('tabel-kegiatan').innerHTML = '<tr><td colspan="6" class="kosong">Memuat…</td></tr>';
+  try {
+    const baris = await rpc('kegiatan', {
+      p_unit: keadaan.unit, p_jenis: jenis, p_cari: cari,
+      p_batas: PER_HALAMAN, p_mulai: halaman * PER_HALAMAN,
+    });
+    const total = baris.length ? Number(baris[0].total) : 0;
+    $('tabel-kegiatan').innerHTML = baris.map((k) => `<tr>
+        <td class="angka">${tanggal(k.tanggal, 'short')}</td>
+        <td>${esc(k.nama_kegiatan)}${k.deskripsi ? `<div class="kecil">${esc(k.deskripsi)}</div>` : ''}</td>
+        <td>${esc(namaUnit(k.unit))}</td>
+        <td>${esc(k.jenis)}</td>
+        <td>${k.lokasi ? esc(k.lokasi) : '<span class="kosong">–</span>'}</td>
+        <td class="angka">${angka(k.jumlah_peserta)}</td>
+      </tr>`).join('') || '<tr><td colspan="6" class="kosong">Belum ada kegiatan yang cocok.</td></tr>';
+    const halamanTotal = Math.max(1, Math.ceil(total / PER_HALAMAN));
+    $('info-kegiatan').textContent = `${angka(total)} kegiatan`;
+    $('keg-halaman').textContent = `Halaman ${halaman + 1} dari ${halamanTotal}`;
+    $('keg-sebelum').disabled = halaman === 0;
+    $('keg-berikut').disabled = halaman + 1 >= halamanTotal;
+  } catch (err) {
+    $('tabel-kegiatan').innerHTML = '<tr><td colspan="6" class="kosong">Gagal memuat.</td></tr>';
+    tampilkanGalat(err);
+  }
+}
+
+// ---------------------------------------------------------------- alur utama
+async function muatUnit() {
+  const unit = keadaan.unit;
+  $('pilih-unit').value = unit;
+  gambarTabelUnit();
+  try {
+    const [topik, peneliti] = await Promise.all([
+      rpc('topik', { p_unit: unit }), rpc('peneliti', { p_unit: unit }),
+    ]);
+    if (unit !== keadaan.unit) return;   // unit sudah diganti lagi sebelum data datang
+    keadaan.topik = topik;
+    keadaan.peneliti = peneliti;
+    gambarAngka();
+    gambarIndikator();
+    gambarGrafikTahun();
+    gambarGrafikTopik();
+    gambarPeneliti();
+    isiPilihanPublikasi();
+    keadaan.keg.halaman = 0;
+    await gambarGrafikKegiatan();
+    await Promise.all([muatPublikasi(), muatKegiatan()]);
+  } catch (err) {
+    tampilkanGalat(err);
+  }
+}
+
+async function mulai() {
+  try {
+    const [ringkasan, daftarUnit, perTahun] = await Promise.all([
+      rpc('ringkasan'), rpc('unit'), rpc('publikasi_per_tahun'),
+    ]);
+    keadaan.ringkasan = ringkasan;
+    keadaan.daftarUnit = daftarUnit;
+    keadaan.perTahun = perTahun;
+    $('info-data').textContent =
+      `Data Scopus per ${tanggal(ringkasan.data_scopus_per)} · peneliti periode ${ringkasan.periode} · ` +
+      `sumber publikasi: ${ringkasan.sumber_publikasi}`;
+    $('pilih-unit').innerHTML = '<option value="">Semua unit</option>' + daftarUnit
+      .map((u) => `<option value="${esc(u.kode)}">${esc(u.nama_singkat)}</option>`).join('');
+    await Promise.all([muatUnit(), muatIndikator()]);
+  } catch (err) {
+    $('info-data').textContent = '';
+    tampilkanGalat(err);
+  }
+}
+
+// ---------------------------------------------------------------- interaksi
+$('pilih-unit').addEventListener('change', (e) => { keadaan.unit = e.target.value; muatUnit(); });
+$('tabel-unit').addEventListener('click', (e) => {
+  const tr = e.target.closest('tr[data-kode]');
+  if (!tr) return;
+  keadaan.unit = tr.dataset.kode === keadaan.unit ? '' : tr.dataset.kode;
+  muatUnit();
+});
+$('tabel-unit').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.closest('tr[data-kode]')?.click(); }
+});
+document.querySelectorAll('#tabel-peneliti th.urut').forEach((th) => th.addEventListener('click', () => {
+  const u = keadaan.urutPeneliti;
+  if (u.kunci === th.dataset.kunci) u.naik = !u.naik;
+  else { u.kunci = th.dataset.kunci; u.naik = th.dataset.kunci === 'nama_tanpa_gelar'; }
+  gambarPeneliti();
+}));
+
+$('cari-publikasi').addEventListener('input', tundaKetik((e) => {
+  keadaan.pub.cari = e.target.value.trim(); keadaan.pub.halaman = 0; muatPublikasi();
+}));
+$('pilih-tahun').addEventListener('change', (e) => { keadaan.pub.tahun = e.target.value; keadaan.pub.halaman = 0; muatPublikasi(); });
+$('pilih-topik').addEventListener('change', (e) => { keadaan.pub.topik = e.target.value; keadaan.pub.halaman = 0; muatPublikasi(); });
+$('pub-sebelum').addEventListener('click', () => { keadaan.pub.halaman--; muatPublikasi(); });
+$('pub-berikut').addEventListener('click', () => { keadaan.pub.halaman++; muatPublikasi(); });
+
+$('cari-kegiatan').addEventListener('input', tundaKetik((e) => {
+  keadaan.keg.cari = e.target.value.trim(); keadaan.keg.halaman = 0; muatKegiatan();
+}));
+$('pilih-jenis').addEventListener('change', (e) => { keadaan.keg.jenis = e.target.value; keadaan.keg.halaman = 0; muatKegiatan(); });
+$('keg-sebelum').addEventListener('click', () => { keadaan.keg.halaman--; muatKegiatan(); });
+$('keg-berikut').addEventListener('click', () => { keadaan.keg.halaman++; muatKegiatan(); });
+
+// Ganti tema terang/gelap: warna grafik diambil ulang dari token CSS
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (!keadaan.ringkasan) return;
+  gambarGrafikTahun(); gambarGrafikTopik(); gambarGrafikKegiatan();
+});
+
+mulai();
+</script>
+</body>
+</html>

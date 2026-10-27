@@ -1,0 +1,520 @@
+"""
+Uji impor_peneliti.py, ambil_scopus.py, dan impor_topik.py dengan database lokal (PGlite,
+migrasi asli) dan server Scopus tiruan. Tidak membutuhkan internet maupun kunci API.
+
+Jalankan dari folder tests:
+  npm install
+  pip install -r ../skrip/requirements.txt
+  python uji_skrip.py
+"""
+import csv
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from unittest import mock
+from urllib.parse import parse_qs, urlparse
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+from openpyxl import Workbook
+
+DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(DIR.parent / 'skrip'))
+import ambil_scopus  # noqa: E402
+import impor_peneliti  # noqa: E402
+import impor_topik  # noqa: E402
+import psycopg  # noqa: E402
+
+PORT_DB = 54333
+URL_DB = f'postgresql://postgres:postgres@127.0.0.1:{PORT_DB}/postgres?sslmode=disable'
+server_db = None
+
+# PGlite hanya melayani satu koneksi sekaligus, jadi koneksi yang datang tepat setelah
+# koneksi lain ditutup kadang ditolak. Khusus pengujian: coba ulang sebentar.
+_connect_asli = psycopg.connect
+_tidur = time.sleep
+
+
+def _connect_ulang(*args, **kwargs):
+    for percobaan in range(30):
+        try:
+            return _connect_asli(*args, **kwargs)
+        except psycopg.OperationalError:
+            if percobaan == 29:
+                raise
+            _tidur(0.1)
+
+
+psycopg.connect = _connect_ulang
+
+
+def setUpModule():
+    global server_db
+    server_db = subprocess.Popen(['node', 'server_db.mjs'], cwd=DIR, env={**os.environ, 'PORT_DB': str(PORT_DB)},
+                                 stdout=subprocess.PIPE, text=True)
+    baris = server_db.stdout.readline()
+    assert '"siap"' in baris, f'database lokal tidak siap: {baris!r}'
+
+
+def tearDownModule():
+    server_db.kill()
+    server_db.wait()
+
+
+def sql(query, params=()):
+    with psycopg.connect(URL_DB, autocommit=True, prepare_threshold=None) as conn:
+        cur = conn.execute(query, params)
+        return cur.fetchall() if cur.description else None
+
+
+# --------------------------------------------------------------------------
+# Server Scopus tiruan
+# --------------------------------------------------------------------------
+class Dunia:
+    """Data dan perilaku server Scopus tiruan, diatur per uji."""
+    def __init__(self):
+        self.publikasi = {}          # author_id -> [eid, ...]
+        self.metrik = {}             # author_id -> (dokumen, sitasi, h)
+        self.tolak_complete = set()  # author_id yang tidak berhak view COMPLETE
+        self.tolak_metrics = set()   # author_id yang tidak berhak view METRICS
+        self.tolak_author = False    # Author Retrieval ditolak untuk semua view
+        self.semua_401 = False
+        self.batasi_sekali = False   # 429 sementara sekali di permintaan pertama
+        self.kuota = None            # jumlah permintaan sebelum kuota habis
+        self.judul_khusus = {}       # eid -> judul (misalnya dengan tag markup)
+        self.log = []
+
+
+DUNIA = Dunia()
+
+
+def entri(eid, complete):
+    e = {
+        'eid': eid, 'dc:title': DUNIA.judul_khusus.get(eid, f'Judul {eid}'), 'prism:coverDate': '2024-05-01',
+        'prism:doi': f'10.1000/{eid}', 'prism:publicationName': 'Jurnal Tiruan',
+        'prism:aggregationType': 'Journal', 'subtypeDescription': 'Article', 'prism:issn': '12345678',
+        'citedby-count': '4', 'openaccessFlag': True,
+        'link': [{'@ref': 'self', '@href': f'https://api.elsevier.com/content/abstract/eid/{eid}'},
+                 {'@ref': 'scopus', '@href': f'https://www.scopus.com/inward/record.uri?eid={eid}'}],
+    }
+    if complete:
+        e['dc:description'] = f'Abstrak {eid}'
+        e['authkeywords'] = 'kata | kunci'
+    return e
+
+
+class Penangan(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def kirim(self, status, isi, header=None):
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json')
+        for k, v in (header or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(json.dumps(isi).encode())
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        DUNIA.log.append((u.path, q, self.headers.get('X-ELS-APIKey')))
+        tolak = {'service-error': {'status': {'statusCode': 'AUTHORIZATION_ERROR',
+                                              'statusText': 'The requestor is not authorized'}}}
+
+        if DUNIA.kuota is not None:
+            if DUNIA.kuota <= 0:
+                return self.kirim(429, {}, {'X-RateLimit-Remaining': '0'})
+            DUNIA.kuota -= 1
+        if DUNIA.batasi_sekali:
+            DUNIA.batasi_sekali = False
+            return self.kirim(429, {}, {'X-RateLimit-Remaining': '999'})
+        if DUNIA.semua_401:
+            return self.kirim(401, tolak)
+
+        sisa = {'X-RateLimit-Remaining': '19000'}
+        if u.path.startswith('/content/author/author_id/'):
+            aid = u.path.rsplit('/', 1)[1]
+            if DUNIA.tolak_author or (q.get('view') == 'METRICS' and aid in DUNIA.tolak_metrics):
+                return self.kirim(401, tolak)
+            dok, sit, h = DUNIA.metrik.get(aid, (0, 0, 0))
+            isi = {'@status': 'found', 'coredata': {
+                'document-count': str(dok), 'cited-by-count': str(sit - 1), 'citation-count': str(sit)}}
+            if q.get('view') == 'METRICS':
+                isi['h-index'] = str(h)
+            return self.kirim(200, {'author-retrieval-response': [isi]}, sisa)
+
+        if u.path == '/content/search/scopus':
+            aids = re.findall(r'AU-ID\((\d+)\)', q['query'])
+            complete = q.get('view') == 'COMPLETE'
+            if complete and any(a in DUNIA.tolak_complete for a in aids):
+                return self.kirim(401, tolak)
+            semua = list(dict.fromkeys(e for a in aids for e in DUNIA.publikasi.get(a, [])))
+            mulai, jumlah = int(q.get('start', 0)), int(q.get('count', 25))
+            potong = semua[mulai:mulai + jumlah]
+            entri_hal = [entri(e, complete) for e in potong] or [{'@_fa': 'true', 'error': 'Result set was empty'}]
+            return self.kirim(200, {'search-results': {
+                'opensearch:totalResults': str(len(semua)), 'opensearch:startIndex': str(mulai),
+                'entry': entri_hal}}, sisa)
+
+        self.kirim(404, {})
+
+
+server_scopus = ThreadingHTTPServer(('127.0.0.1', 0), Penangan)
+threading.Thread(target=server_scopus.serve_forever, daemon=True).start()
+URL_SCOPUS = f'http://127.0.0.1:{server_scopus.server_address[1]}'
+
+
+def jalankan_ambil(*argv):
+    """Menjalankan ambil_scopus.main tanpa jeda, mengembalikan (kode keluar, keluaran)."""
+    keluar, galat = io.StringIO(), io.StringIO()
+    env = {'DATABASE_URL': URL_DB, 'SCOPUS_API_KEY': 'kunci-uji', 'SCOPUS_BASE_URL': URL_SCOPUS}
+    with mock.patch.dict(os.environ, env), mock.patch('ambil_scopus.time.sleep'), \
+            redirect_stdout(keluar), redirect_stderr(galat):
+        kode = ambil_scopus.main(list(argv))
+    return kode, keluar.getvalue() + galat.getvalue()
+
+
+# --------------------------------------------------------------------------
+# Uji
+# --------------------------------------------------------------------------
+class UjiNama(unittest.TestCase):
+    def test_nama_tanpa_gelar(self):
+        kasus = {
+            'Prof. Dr. Ir. Anas Miftah Fauzi, M.Eng.': 'Anas Miftah Fauzi',
+            'Prof. Dr. Eng. Wisnu Ananta Kusuma, S.T., M.T.': 'Wisnu Ananta Kusuma',
+            'Prof .Dr. Miftahudin, M.Si': 'Miftahudin',
+            'Prof.Dr.Ir. Dwi Andreas Santosa, MS': 'Dwi Andreas Santosa',
+            'Dr. Eng Obie Farobie, SSi, MSi': 'Obie Farobie',
+            'Dr. Dhani Satria Wibawa STP MSi': 'Dhani Satria Wibawa',
+            'drh. R. Suryo Saputro, M.Si.': 'R. Suryo Saputro',
+            'Irman Hermadi, S.Kom., M.S., Ph.D.': 'Irman Hermadi',
+            'Prof. Dr. Ir Yandra Arkeman, M.Eng': 'Yandra Arkeman',
+            'Verry Surya Hendrawan, ST. MM': 'Verry Surya Hendrawan',
+            'Prof. Dr. Ir. Moh. Yani, M.Eng, IPM.': 'Moh. Yani',
+            'Prof. Dr. Dra. Anja Meryandini, MS': 'Anja Meryandini',
+        }
+        for masuk, harap in kasus.items():
+            self.assertEqual(impor_peneliti.tanpa_gelar(masuk), harap, masuk)
+        self.assertEqual(impor_peneliti.kunci_nama('Hendri Wijaya, STP., MSi'),
+                         impor_peneliti.kunci_nama('Hendri Wijaya, STP, MSi'))
+
+
+class UjiAlur(unittest.TestCase):
+    """Dijalankan berurutan: impor peneliti, lalu pengambilan Scopus."""
+
+    @classmethod
+    def setUpClass(cls):
+        wb = Workbook()
+        ws = wb.active
+        ws.append(['No', 'Nama (sesuai data)', 'Pusat Studi', 'Kategori', 'Link Scopus', 'Link Google Scholar'])
+        ws.append(['LRI TM — 1 baris'])
+        ws.append([1, 'Prof. Dr. Ir. Anas Miftah Fauzi, M.Eng.', 'LRI TM', 'Peneliti Dosen ASN',
+                   'Cari di Scopus', 'Cari di Google Scholar'])
+        ws['E3'].hyperlink = 'https://www.scopus.com/results/authorNamesList.uri?st1=Fauzi'
+        ws.append(['BIOTECH — 3 baris'])
+        ws.append([1, 'Prof. Dr. Peneliti Satu, M.Si', 'BIOTECH', 'Peneliti Dosen ASN',
+                   'https://www.scopus.com/authid/detail.uri?authorId=11111111&origin=resultslist',
+                   'https://scholar.google.com/citations?user=Satu1AAAAAJ&hl=en'])
+        ws.append([2, 'Dr. Peneliti Dua', 'BIOTECH', 'Peneliti Dosen ASN',
+                   'https://www.scopus.com/authid/detail.uri?authorId=11111111', 'Cari di Google Scholar'])
+        ws.append([3, 'Peneliti Tiga, S.Si., M.Si.', 'PSSawit', 'Peneliti Kontrak Pusat',
+                   'Cari di Scopus', 'Cari di Google Scholar'])
+        ws.append(['BRAIN — 1 baris'])
+        ws.append([1, 'Peneliti Tiga, S.Si, M.Si', 'BRAIN', 'Peneliti Kontrak Pusat',
+                   'https://www.scopus.com/authid/detail.uri?authorId=22222222', 'Cari di Google Scholar'])
+        cls.file = DIR / '_peneliti_uji.xlsx'
+        wb.save(cls.file)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.file.unlink(missing_ok=True)
+
+    def test_1_baca_dan_rapikan_file(self):
+        baris = impor_peneliti.baca_file(self.file)
+        temuan = impor_peneliti.rapikan(baris)
+        self.assertEqual(len(baris), 5)
+        per_nama = {(b['nama_tanpa_gelar'], b['unit']): b for b in baris}
+        self.assertEqual(per_nama[('Peneliti Satu', 'BIOTECH')]['google_scholar_id'], 'Satu1AAAAAJ')
+        self.assertIsNone(per_nama[('Peneliti Dua', 'BIOTECH')]['scopus_author_id'])
+        self.assertIn('sama dengan milik Peneliti Satu', per_nama[('Peneliti Dua', 'BIOTECH')]['catatan'])
+        self.assertEqual(per_nama[('Anas Miftah Fauzi', 'LRI TM')]['scopus_author_id'], '55951561800')
+        self.assertTrue(any('tercatat di PSSawit, BRAIN' in t for t in temuan), temuan)
+
+    def test_2_kirim_ke_database(self):
+        baris = impor_peneliti.baca_file(self.file)
+        impor_peneliti.rapikan(baris)
+        hasil = impor_peneliti.kirim(baris, 2026, URL_DB)
+        self.assertEqual(hasil, {'peneliti_baru': 4, 'peneliti_diperbarui': 1, 'keanggotaan': 5, 'galat': []})
+        tiga = sql("""select p.scopus_author_id, array_agg(u.kode order by u.kode)
+                      from public.peneliti p join public.peneliti_pusat pp on pp.peneliti_id = p.id
+                      join public.pusat u on u.id = pp.pusat_id
+                      where p.nama_tanpa_gelar = 'Peneliti Tiga' group by p.id""")
+        self.assertEqual(tiga, [('22222222', ['BRAIN', 'SAWIT'])])
+
+    def test_2b_file_sql_untuk_sql_editor(self):
+        path = DIR / '_impor_uji.sql'
+        try:
+            with redirect_stdout(io.StringIO()) as keluar:
+                kode = impor_peneliti.main([str(self.file), '--periode', '2026', '--sql', str(path)])
+            self.assertEqual(kode, 0)
+            self.assertIn('SQL Editor', keluar.getvalue())
+            isi = path.read_text(encoding='utf-8')
+            self.assertTrue(isi.startswith('-- Tempel seluruh isi file ini di SQL Editor'), isi[:80])
+            # Impor ulang file yang sama: semua dikenali, tidak ada peneliti dobel
+            self.assertEqual(sql(isi), [({'peneliti_baru': 0, 'peneliti_diperbarui': 5,
+                                          'keanggotaan': 5, 'galat': []},)])
+
+            # Isi yang memuat penanda $json$ tetap aman
+            impor_peneliti.tulis_sql([{'nama': 'Uji $json$ Penanda', 'nama_tanpa_gelar': 'Uji $json$ Penanda',
+                                       'unit': 'BRAIN', 'kategori': None, 'scopus_author_id': None,
+                                       'google_scholar_id': None, 'catatan': "kutip ' tunggal"}], 2025, path)
+            self.assertEqual(sql(path.read_text(encoding='utf-8'))[0][0]['peneliti_baru'], 1)
+            self.assertEqual(sql("select catatan from public.peneliti where nama = 'Uji $json$ Penanda'"),
+                             [("kutip ' tunggal",)])
+        finally:
+            path.unlink(missing_ok=True)
+
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            impor_peneliti.main([str(self.file), '--periode', '26'])
+
+    def test_3_ambil_scopus(self):
+        DUNIA.publikasi = {
+            '11111111': [f'2-s2.0-A{i:02d}' for i in range(1, 31)],   # 30 publikasi, 2 halaman
+            '22222222': [],                                             # belum punya publikasi
+            '55951561800': ['2-s2.0-A05', '2-s2.0-C01'],               # satu publikasi bersama
+        }
+        DUNIA.metrik = {'11111111': (30, 120, 7), '22222222': (0, 0, 0), '55951561800': (2, 10, 1)}
+        DUNIA.tolak_complete = {'55951561800'}
+        DUNIA.tolak_metrics = {'55951561800'}
+        DUNIA.batasi_sekali = True
+        DUNIA.log.clear()
+
+        kode, keluaran = jalankan_ambil()
+        self.assertEqual(kode, 0, keluaran)
+        self.assertIn('3 peneliti berhasil, 0 gagal, 32 publikasi diproses (31 baru)', keluaran)
+        self.assertIn('Sisa kuota kunci API minggu ini: 19000', keluaran)
+        self.assertTrue(all(kunci == 'kunci-uji' for _, _, kunci in DUNIA.log))
+
+        self.assertEqual(sql('select count(*) from public.publikasi')[0][0], 31)
+        self.assertEqual(sql('select count(*) from public.penulis_publikasi')[0][0], 32)
+        bersama = sql("""select abstrak, (select count(*) from public.penulis_publikasi pp where pp.publikasi_id = p.id)
+                         from public.publikasi p where scopus_eid = '2-s2.0-A05'""")
+        self.assertEqual(bersama, [('Abstrak 2-s2.0-A05', 2)])
+        self.assertEqual(sql("select abstrak from public.publikasi where scopus_eid = '2-s2.0-C01'"), [(None,)])
+        metrik = dict(sql("""select p.scopus_author_id, m.h_index from public.metrik_scopus m
+                             join public.peneliti p on p.id = m.peneliti_id"""))
+        self.assertEqual(metrik, {'11111111': 7, '22222222': 0, '55951561800': None})
+        jumlah_sitasi = sql("""select m.jumlah_sitasi from public.metrik_scopus m join public.peneliti p
+                               on p.id = m.peneliti_id where p.scopus_author_id = '11111111'""")
+        self.assertEqual(jumlah_sitasi, [(120,)])
+        satu = sql("""select tahun, tanggal_terbit::text, jenis_dokumen, jumlah_sitasi, akses_terbuka, tautan_scopus
+                      from public.publikasi where scopus_eid = '2-s2.0-A01'""")
+        self.assertEqual(satu, [(2024, '2024-05-01', 'Article', 4, True,
+                                 'https://www.scopus.com/inward/record.uri?eid=2-s2.0-A01')])
+        self.assertEqual(sql("""select count(*) from public.peneliti
+                                where scopus_author_id is not null and scopus_diambil_pada is null""")[0][0], 0)
+
+    def test_4_kering_tidak_menyimpan(self):
+        DUNIA.publikasi['11111111'].append('2-s2.0-A31')
+        kode, keluaran = jalankan_ambil('--kering', '--batas', '3')
+        self.assertEqual(kode, 0, keluaran)
+        self.assertIn('tidak disimpan', keluaran)
+        self.assertEqual(sql('select count(*) from public.publikasi')[0][0], 31)
+
+    def test_5_akses_ditolak_berhenti_dengan_petunjuk(self):
+        DUNIA.semua_401 = True
+        try:
+            kode, keluaran = jalankan_ambil()
+        finally:
+            DUNIA.semua_401 = False
+        self.assertEqual(kode, 1)
+        self.assertIn('jaringan IPB atau VPN IPB', keluaran)
+        self.assertEqual(sql('select count(*) from public.publikasi')[0][0], 31)
+
+    def test_6_kuota_habis_menyimpan_yang_sudah_diambil(self):
+        # Peneliti yang paling lama belum diambil (Anas) butuh 4 permintaan: METRICS ditolak,
+        # STANDARD, COMPLETE ditolak, STANDARD. Kuota habis tepat setelahnya.
+        DUNIA.kuota = 4
+        try:
+            kode, keluaran = jalankan_ambil()
+        finally:
+            DUNIA.kuota = None
+        self.assertEqual(kode, 1, keluaran)
+        self.assertIn('Kuota mingguan kunci API habis', keluaran)
+        self.assertIn('1 peneliti berhasil', keluaran)
+
+    def test_7_pengaturan_belum_lengkap(self):
+        with mock.patch.dict(os.environ, {'DATABASE_URL': '', 'SCOPUS_API_KEY': ''}), \
+                redirect_stderr(io.StringIO()) as galat:
+            kode = ambil_scopus.main([])
+        self.assertEqual(kode, 2)
+        self.assertIn('wajib diisi', galat.getvalue())
+
+    def test_8_metrik_ditolak_publikasi_tetap_diambil(self):
+        DUNIA.tolak_author = True
+        DUNIA.publikasi['22222222'] = ['2-s2.0-B01']
+        jml_metrik = sql('select count(*) from public.metrik_scopus')[0][0]
+        DUNIA.log.clear()
+        try:
+            kode, keluaran = jalankan_ambil()
+        finally:
+            DUNIA.tolak_author = False
+        self.assertEqual(kode, 0, keluaran)
+        self.assertIn('metrik profil dilewati; publikasi tetap diambil', keluaran)
+        self.assertIn('3 peneliti berhasil, 0 gagal', keluaran)
+        self.assertIn('h-index) tidak diambil', keluaran)
+        # Setelah ditolak sekali (METRICS lalu STANDARD), Author Retrieval tidak dipanggil lagi
+        self.assertEqual(sum(1 for jalur, _, _ in DUNIA.log if jalur.startswith('/content/author/')), 2)
+        self.assertEqual(sql("select count(*) from public.publikasi where scopus_eid = '2-s2.0-B01'")[0][0], 1)
+        self.assertEqual(sql('select count(*) from public.metrik_scopus')[0][0], jml_metrik)
+        # Ukuran halaman: COMPLETE 25 entri (31 publikasi = 2 permintaan), STANDARD 200 entri
+        def halaman(aid):
+            return [(q['view'], q['count']) for jalur, q, _ in DUNIA.log
+                    if jalur == '/content/search/scopus' and f'AU-ID({aid})' in q['query']]
+        self.assertEqual(halaman('11111111'), [('COMPLETE', '25'), ('COMPLETE', '25')])
+        self.assertEqual(halaman('55951561800'), [('COMPLETE', '25'), ('STANDARD', '200')])
+
+    def test_9_database_tidak_bisa_dihubungi(self):
+        keluar, galat = io.StringIO(), io.StringIO()
+        env = {'DATABASE_URL': 'postgresql://pengambil_scopus.x:salah@127.0.0.1:1/postgres?connect_timeout=2',
+               'SCOPUS_API_KEY': 'kunci-uji', 'SCOPUS_BASE_URL': URL_SCOPUS}
+        with mock.patch.dict(os.environ, env), mock.patch('ambil_scopus.time.sleep'), \
+                redirect_stdout(keluar), redirect_stderr(galat):
+            kode = ambil_scopus.main([])
+        self.assertEqual(kode, 1)
+        self.assertIn('Tidak bisa terhubung ke database Supabase', galat.getvalue())
+        self.assertIn('Tenant or user not found', galat.getvalue())
+
+    def test_9b_profil_tambahan_dan_markup(self):
+        # Peneliti Satu punya profil kedua; satu publikasinya juga ada di profil utama
+        sql("""insert into public.profil_scopus_tambahan (scopus_author_id, peneliti_id)
+               select '33333333', id from public.peneliti where nama_tanpa_gelar = 'Peneliti Satu'""")
+        DUNIA.publikasi['33333333'] = ['2-s2.0-T01', '2-s2.0-A01']
+        DUNIA.judul_khusus['2-s2.0-T01'] = 'Emisi CO<inf>2</inf> dan isotop <sup>13</sup>C   pada <i>Elaeis</i>'
+        DUNIA.log.clear()
+        kode, keluaran = jalankan_ambil()
+        self.assertEqual(kode, 0, keluaran)
+        self.assertIn('(11111111 + 33333333)', keluaran)
+        kueri = {q['query'] for jalur, q, _ in DUNIA.log if jalur == '/content/search/scopus'}
+        self.assertIn('(AU-ID(11111111) OR AU-ID(33333333))', kueri)
+        # Metrik hanya dari profil utama
+        profil = {jalur.rsplit('/', 1)[1] for jalur, _, _ in DUNIA.log if jalur.startswith('/content/author/')}
+        self.assertNotIn('33333333', profil)
+        baris = sql("""select p.judul, count(pp.peneliti_id)
+                       from public.publikasi p
+                       join public.penulis_publikasi pp on pp.publikasi_id = p.id
+                       join public.peneliti n on n.id = pp.peneliti_id and n.nama_tanpa_gelar = 'Peneliti Satu'
+                       where p.scopus_eid in ('2-s2.0-T01', '2-s2.0-A01')
+                       group by p.judul order by p.judul""")
+        self.assertEqual(baris, [('Emisi CO2 dan isotop 13C pada Elaeis', 1), ('Judul 2-s2.0-A01', 1)])
+        self.assertEqual(sql("select count(*) from public.publikasi where scopus_eid = '2-s2.0-A01'")[0][0], 1)
+
+    def test_9c_bersihkan_markup(self):
+        f = ambil_scopus.bersihkan_markup
+        self.assertEqual(f('H<sub>2</sub>O <SUP>2+</SUP>'), 'H2O 2+')
+        self.assertEqual(f('p < 0.05 dan x > 1'), 'p < 0.05 dan x > 1')
+        self.assertIsNone(f(None))
+
+
+class UjiImporTopik(unittest.TestCase):
+    """impor_topik.py membaca keluaran proyek topik (CSV + parquet) dan menyimpannya lewat simpan_topik."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = DIR / '_proyek_topik_uji'
+        (cls.folder / 'output').mkdir(parents=True, exist_ok=True)
+        (cls.folder / 'data' / 'processed').mkdir(parents=True, exist_ok=True)
+        sql("""insert into public.publikasi (scopus_eid, judul) values
+               ('2-s2.0-TP1', 'Topik satu'), ('2-s2.0-TP2', 'Topik dua'), ('2-s2.0-TP3', 'Topik tiga')
+               on conflict do nothing""")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.folder, ignore_errors=True)
+
+    def tulis(self, topik, publikasi):
+        """topik: [(nomor, nama)], publikasi: [(eid, nomor)], dengan format berkas proyek topik."""
+        with open(self.folder / 'output' / 'tabel_validasi_topik_scopus.csv', 'w', encoding='utf-8-sig',
+                  newline='') as f:
+            w = csv.writer(f, delimiter=';')
+            w.writerow(['topik_id', 'jumlah_publikasi', 'kata_kunci', 'nama_topik_disepakati', 'catatan'])
+            for nomor, nama in topik:
+                w.writerow([nomor, 1, f'kata{nomor}, kunci', nama, ''])
+        pq.write_table(pa.table({'openalex_work_id': [e for e, _ in publikasi],
+                                 'judul': [f'Judul {e}' for e, _ in publikasi],
+                                 'topik_id': [n for _, n in publikasi]}),
+                       self.folder / 'data' / 'processed' / 'publikasi_scopus_topik.parquet')
+
+    def jalankan(self, *argv):
+        keluar, galat = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, {'DATABASE_URL': URL_DB}), redirect_stdout(keluar), redirect_stderr(galat):
+            kode = impor_topik.main(['--folder-topik', str(self.folder), '--model', 'uji_model', *argv])
+        return kode, keluar.getvalue() + galat.getvalue()
+
+    def topik_publikasi(self):
+        return dict(sql("""select p.scopus_eid, t.nomor from public.topik_publikasi tp
+                           join public.topik t on t.id = tp.topik_id and t.model = 'uji_model'
+                           join public.publikasi p on p.id = tp.publikasi_id"""))
+
+    def test_1_kering_tidak_menyimpan(self):
+        self.tulis([(0, 'Satu'), (1, 'Dua')],
+                   [('2-s2.0-TP1', 0), ('2-s2.0-TP2', 1), ('2-s2.0-TP3', 1), ('2-s2.0-BELUM', 0)])
+        kode, keluaran = self.jalankan('--kering')
+        self.assertEqual(kode, 0, keluaran)
+        self.assertIn('2 topik, 4 publikasi', keluaran)
+        self.assertIn('Mode kering', keluaran)
+        self.assertEqual(sql("select count(*) from public.topik where model = 'uji_model'")[0][0], 0)
+
+    def test_2_simpan(self):
+        kode, keluaran = self.jalankan()
+        self.assertEqual(kode, 0, keluaran)
+        self.assertIn('2 topik disimpan, 3 publikasi tertaut ke topiknya (3 tautan baru, 0 pindah topik)', keluaran)
+        self.assertIn('1 publikasi belum ada di database', keluaran)
+        self.assertIn('2-s2.0-BELUM', keluaran)
+        self.assertEqual(self.topik_publikasi(), {'2-s2.0-TP1': 0, '2-s2.0-TP2': 1, '2-s2.0-TP3': 1})
+        self.assertEqual(sql("""select nomor, nama, kata_kunci from public.topik
+                                where model = 'uji_model' order by nomor"""),
+                         [(0, 'Satu', 'kata0, kunci'), (1, 'Dua', 'kata1, kunci')])
+
+    def test_3_ulang_dan_pindah_topik(self):
+        self.tulis([(0, 'Satu'), (1, 'Dua Baru')], [('2-s2.0-TP1', 0), ('2-s2.0-TP2', 1), ('2-s2.0-TP3', 0)])
+        kode, keluaran = self.jalankan()
+        self.assertEqual(kode, 0, keluaran)
+        self.assertIn('(1 tautan baru, 1 pindah topik)', keluaran)
+        self.assertEqual(self.topik_publikasi(), {'2-s2.0-TP1': 0, '2-s2.0-TP2': 1, '2-s2.0-TP3': 0})
+        self.assertEqual(sql("select nama from public.topik where model = 'uji_model' and nomor = 1"), [('Dua Baru',)])
+
+    def test_4_topik_tanpa_nama_berhenti(self):
+        self.tulis([(0, 'Satu'), (1, '  ')], [('2-s2.0-TP1', 0)])
+        kode, keluaran = self.jalankan()
+        self.assertEqual(kode, 2)
+        self.assertIn('Topik nomor 1 belum diberi nama', keluaran)
+        self.assertEqual(sql("select nama from public.topik where model = 'uji_model' and nomor = 1"), [('Dua Baru',)])
+
+    def test_5_nomor_topik_tidak_ada_di_tabel(self):
+        self.tulis([(0, 'Satu')], [('2-s2.0-TP1', 0), ('2-s2.0-TP2', 7)])
+        kode, keluaran = self.jalankan('--kering')
+        self.assertEqual(kode, 2)
+        self.assertIn('nomor topik yang tidak ada di tabel topik: [7]', keluaran)
+
+    def test_6_folder_salah(self):
+        keluar, galat = io.StringIO(), io.StringIO()
+        with redirect_stdout(keluar), redirect_stderr(galat):
+            kode = impor_topik.main(['--folder-topik', str(DIR / '_tidak_ada'), '--kering'])
+        self.assertEqual(kode, 2)
+        self.assertIn('File proyek topik tidak ditemukan', galat.getvalue())
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

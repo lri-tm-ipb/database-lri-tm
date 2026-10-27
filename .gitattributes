@@ -1,0 +1,4 @@
+# Akhir baris tetap LF di semua komputer, kecuali file untuk staf Windows
+* text=auto eol=lf
+*.bat text eol=crlf
+skrip/BACA-SAYA.txt text eol=crlf

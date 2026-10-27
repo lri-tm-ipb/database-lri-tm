@@ -1,0 +1,17 @@
+{
+  "name": "uji-prototype-lri",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Uji otomatis lokal untuk prototype database LRI",
+  "scripts": {
+    "uji": "node uji_sql.mjs && node uji_apps_script.mjs && node uji_sheet_peneliti.mjs && node uji_rekap.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.10",
+    "@electric-sql/pglite-socket": "^0.2.13",
+    "postgres": "^3.4.9"
+  }
+}

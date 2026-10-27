@@ -1,0 +1,22 @@
+# Rahasia
+.env
+
+# File lokal
+CLAUDE.local.md
+.claude/settings.local.json
+__pycache__/
+*.pyc
+tests/node_modules/
+tests/_*
+
+# Data hasil unduhan (jangan diunggah ke repositori publik)
+data/
+
+# File kerja yang bisa memuat data pribadi (daftar peneliti, hasil impor)
+*.xlsx
+*.csv
+impor*.sql
+*.log
+
+# Status lokal Netlify CLI
+dasbor/.netlify/

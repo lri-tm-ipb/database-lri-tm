@@ -1,0 +1,5 @@
+# Situs Netlify dasbor-lri-tm: halaman statis, tanpa langkah build.
+# Isinya hanya folder ini (index.html, _headers). Data dibaca langsung dari Supabase.
+[build]
+  publish = "."
+  command = ""
