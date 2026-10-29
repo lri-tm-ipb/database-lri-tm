@@ -2,3 +2,5 @@
 * text=auto eol=lf
 *.bat text eol=crlf
 skrip/BACA-SAYA.txt text eol=crlf
+# Model topik (pickle) tidak boleh diubah akhir barisnya
+*.pickle binary

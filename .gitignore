@@ -5,6 +5,7 @@
 CLAUDE.local.md
 .claude/settings.local.json
 __pycache__/
+.venv/
 *.pyc
 tests/node_modules/
 tests/_*
@@ -15,6 +16,7 @@ data/
 # File kerja yang bisa memuat data pribadi (daftar peneliti, hasil impor)
 *.xlsx
 *.csv
+!topik/*.csv
 impor*.sql
 *.log
 

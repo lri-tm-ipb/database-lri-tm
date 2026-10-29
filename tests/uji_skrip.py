@@ -1,5 +1,5 @@
 """
-Uji impor_peneliti.py, ambil_scopus.py, dan impor_topik.py dengan database lokal (PGlite,
+Uji impor_peneliti.py, ambil_scopus.py, dan perbarui_topik.py dengan database lokal (PGlite,
 migrasi asli) dan server Scopus tiruan. Tidak membutuhkan internet maupun kunci API.
 
 Jalankan dari folder tests:
@@ -32,7 +32,7 @@ DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(DIR.parent / 'skrip'))
 import ambil_scopus  # noqa: E402
 import impor_peneliti  # noqa: E402
-import impor_topik  # noqa: E402
+import perbarui_topik  # noqa: E402
 import psycopg  # noqa: E402
 
 PORT_DB = 54333
@@ -427,93 +427,119 @@ class UjiAlur(unittest.TestCase):
         self.assertIsNone(f(None))
 
 
-class UjiImporTopik(unittest.TestCase):
-    """impor_topik.py membaca keluaran proyek topik (CSV + parquet) dan menyimpannya lewat simpan_topik."""
+class ModelTiruan:
+    """Pengganti model BERTopic: teks yang menyebut Primata masuk topik 1, lainnya topik 0."""
+    def __init__(self, topik_lain=None):
+        self.teks = None
+        self.topik_lain = topik_lain
+
+    def transform(self, teks):
+        self.teks = list(teks)
+        return [self.topik_lain if self.topik_lain is not None else (1 if 'Primata' in x else 0) for x in teks], None
+
+
+class UjiPerbaruiTopik(unittest.TestCase):
+    """perbarui_topik.py membaca publikasi dari database, menempelkan topik, dan menyimpannya lewat simpan_topik."""
 
     @classmethod
     def setUpClass(cls):
-        cls.folder = DIR / '_proyek_topik_uji'
-        (cls.folder / 'output').mkdir(parents=True, exist_ok=True)
-        (cls.folder / 'data' / 'processed').mkdir(parents=True, exist_ok=True)
-        sql("""insert into public.publikasi (scopus_eid, judul) values
-               ('2-s2.0-TP1', 'Topik satu'), ('2-s2.0-TP2', 'Topik dua'), ('2-s2.0-TP3', 'Topik tiga')
-               on conflict do nothing""")
+        cls.folder = DIR / '_folder_topik_uji'
+        cls.folder.mkdir(exist_ok=True)
+        (cls.folder / 'uji_topik.pickle').write_bytes(b'model tiruan')
+        pen = sql("""insert into public.peneliti (nama, nama_tanpa_gelar)
+                     values ('Peneliti Topik, M.Si', 'Peneliti Topik') returning id""")[0][0]
+        # Tahun 2030-an supaya terpisah dari publikasi uji lain
+        for eid, judul, abstrak, jenis, tahun, berpenulis in [
+                ('2-s2.0-TPA', 'Biodiesel dari CO<inf>2</inf>', 'Katalis   baru.', 'Article', 2030, True),
+                ('2-s2.0-TPB', 'Perilaku Primata', None, 'Conference Paper', 2031, True),
+                ('2-s2.0-TPC', 'Ralat', 'Isi ralat', 'Erratum', 2030, True),
+                ('2-s2.0-TPD', 'Tanpa penulis LRI', 'Abstrak', 'Article', 2030, False)]:
+            pid = sql("""insert into public.publikasi (scopus_eid, judul, abstrak, jenis_dokumen, tahun)
+                         values (%s, %s, %s, %s, %s) returning id""", (eid, judul, abstrak, jenis, tahun))[0][0]
+            if berpenulis:
+                sql('insert into public.penulis_publikasi values (%s, %s)', (pid, pen))
 
     @classmethod
     def tearDownClass(cls):
         shutil.rmtree(cls.folder, ignore_errors=True)
 
-    def tulis(self, topik, publikasi):
-        """topik: [(nomor, nama)], publikasi: [(eid, nomor)], dengan format berkas proyek topik."""
-        with open(self.folder / 'output' / 'tabel_validasi_topik_scopus.csv', 'w', encoding='utf-8-sig',
-                  newline='') as f:
+    def tulis_topik(self, topik):
+        with open(self.folder / 'uji_topik.csv', 'w', encoding='utf-8-sig', newline='') as f:
             w = csv.writer(f, delimiter=';')
-            w.writerow(['topik_id', 'jumlah_publikasi', 'kata_kunci', 'nama_topik_disepakati', 'catatan'])
+            w.writerow(['topik_id', 'nama_topik_disepakati', 'kata_kunci'])
             for nomor, nama in topik:
-                w.writerow([nomor, 1, f'kata{nomor}, kunci', nama, ''])
-        pq.write_table(pa.table({'openalex_work_id': [e for e, _ in publikasi],
-                                 'judul': [f'Judul {e}' for e, _ in publikasi],
-                                 'topik_id': [n for _, n in publikasi]}),
-                       self.folder / 'data' / 'processed' / 'publikasi_scopus_topik.parquet')
+                w.writerow([nomor, nama, f'kata{nomor}, kunci'])
 
-    def jalankan(self, *argv):
+    def jalankan(self, *argv, model=None):
+        self.model = model or ModelTiruan()
         keluar, galat = io.StringIO(), io.StringIO()
-        with mock.patch.dict(os.environ, {'DATABASE_URL': URL_DB}), redirect_stdout(keluar), redirect_stderr(galat):
-            kode = impor_topik.main(['--folder-topik', str(self.folder), '--model', 'uji_model', *argv])
+        with mock.patch.dict(os.environ, {'DATABASE_URL': URL_DB}), \
+                mock.patch.object(perbarui_topik, 'muat_model', lambda path: self.model), \
+                redirect_stdout(keluar), redirect_stderr(galat):
+            kode = perbarui_topik.main(['--folder-topik', str(self.folder), '--model', 'uji_topik',
+                                        '--tahun-mulai', '2030', *argv])
         return kode, keluar.getvalue() + galat.getvalue()
 
     def topik_publikasi(self):
         return dict(sql("""select p.scopus_eid, t.nomor from public.topik_publikasi tp
-                           join public.topik t on t.id = tp.topik_id and t.model = 'uji_model'
+                           join public.topik t on t.id = tp.topik_id and t.model = 'uji_topik'
                            join public.publikasi p on p.id = tp.publikasi_id"""))
 
     def test_1_kering_tidak_menyimpan(self):
-        self.tulis([(0, 'Satu'), (1, 'Dua')],
-                   [('2-s2.0-TP1', 0), ('2-s2.0-TP2', 1), ('2-s2.0-TP3', 1), ('2-s2.0-BELUM', 0)])
+        self.tulis_topik([(0, 'Bioenergi'), (1, 'Primata')])
         kode, keluaran = self.jalankan('--kering')
         self.assertEqual(kode, 0, keluaran)
-        self.assertIn('2 topik, 4 publikasi', keluaran)
+        self.assertIn('3 publikasi berpenulis LRI sejak 2030; 1 dilewati', keluaran)
+        self.assertIn('2 publikasi ditempelkan ke 2 dari 2 topik.', keluaran)
         self.assertIn('Mode kering', keluaran)
-        self.assertEqual(sql("select count(*) from public.topik where model = 'uji_model'")[0][0], 0)
+        # Erratum dan publikasi tanpa penulis LRI tidak ikut; markup dibuang seperti saat model dilatih
+        self.assertEqual(self.model.teks, ['Biodiesel dari CO2. Katalis baru.', 'Perilaku Primata'])
+        self.assertEqual(sql("select count(*) from public.topik where model = 'uji_topik'")[0][0], 0)
 
     def test_2_simpan(self):
         kode, keluaran = self.jalankan()
         self.assertEqual(kode, 0, keluaran)
-        self.assertIn('2 topik disimpan, 3 publikasi tertaut ke topiknya (3 tautan baru, 0 pindah topik)', keluaran)
-        self.assertIn('1 publikasi belum ada di database', keluaran)
-        self.assertIn('2-s2.0-BELUM', keluaran)
-        self.assertEqual(self.topik_publikasi(), {'2-s2.0-TP1': 0, '2-s2.0-TP2': 1, '2-s2.0-TP3': 1})
+        self.assertIn('2 topik disimpan, 2 publikasi tertaut ke topiknya (2 tautan baru, 0 pindah topik)', keluaran)
+        self.assertEqual(self.topik_publikasi(), {'2-s2.0-TPA': 0, '2-s2.0-TPB': 1})
         self.assertEqual(sql("""select nomor, nama, kata_kunci from public.topik
-                                where model = 'uji_model' order by nomor"""),
-                         [(0, 'Satu', 'kata0, kunci'), (1, 'Dua', 'kata1, kunci')])
+                                where model = 'uji_topik' order by nomor"""),
+                         [(0, 'Bioenergi', 'kata0, kunci'), (1, 'Primata', 'kata1, kunci')])
 
-    def test_3_ulang_dan_pindah_topik(self):
-        self.tulis([(0, 'Satu'), (1, 'Dua Baru')], [('2-s2.0-TP1', 0), ('2-s2.0-TP2', 1), ('2-s2.0-TP3', 0)])
+    def test_3_ulang_tidak_menggandakan(self):
         kode, keluaran = self.jalankan()
         self.assertEqual(kode, 0, keluaran)
-        self.assertIn('(1 tautan baru, 1 pindah topik)', keluaran)
-        self.assertEqual(self.topik_publikasi(), {'2-s2.0-TP1': 0, '2-s2.0-TP2': 1, '2-s2.0-TP3': 0})
-        self.assertEqual(sql("select nama from public.topik where model = 'uji_model' and nomor = 1"), [('Dua Baru',)])
+        self.assertIn('(0 tautan baru, 0 pindah topik)', keluaran)
+        self.assertEqual(self.topik_publikasi(), {'2-s2.0-TPA': 0, '2-s2.0-TPB': 1})
 
     def test_4_topik_tanpa_nama_berhenti(self):
-        self.tulis([(0, 'Satu'), (1, '  ')], [('2-s2.0-TP1', 0)])
+        self.tulis_topik([(0, 'Bioenergi'), (1, '  ')])
         kode, keluaran = self.jalankan()
         self.assertEqual(kode, 2)
         self.assertIn('Topik nomor 1 belum diberi nama', keluaran)
-        self.assertEqual(sql("select nama from public.topik where model = 'uji_model' and nomor = 1"), [('Dua Baru',)])
+        self.tulis_topik([(0, 'Bioenergi'), (1, 'Primata')])
 
     def test_5_nomor_topik_tidak_ada_di_tabel(self):
-        self.tulis([(0, 'Satu')], [('2-s2.0-TP1', 0), ('2-s2.0-TP2', 7)])
-        kode, keluaran = self.jalankan('--kering')
+        kode, keluaran = self.jalankan(model=ModelTiruan(topik_lain=7))
         self.assertEqual(kode, 2)
-        self.assertIn('nomor topik yang tidak ada di tabel topik: [7]', keluaran)
+        self.assertIn('tidak ada di uji_topik.csv: [7]', keluaran)
+        self.assertEqual(self.topik_publikasi(), {'2-s2.0-TPA': 0, '2-s2.0-TPB': 1})
 
-    def test_6_folder_salah(self):
+    def test_6_file_model_tidak_ada(self):
         keluar, galat = io.StringIO(), io.StringIO()
         with redirect_stdout(keluar), redirect_stderr(galat):
-            kode = impor_topik.main(['--folder-topik', str(DIR / '_tidak_ada'), '--kering'])
+            kode = perbarui_topik.main(['--folder-topik', str(self.folder), '--model', 'tidak_ada', '--kering'])
         self.assertEqual(kode, 2)
-        self.assertIn('File proyek topik tidak ditemukan', galat.getvalue())
+        self.assertIn('File model topik tidak ditemukan', galat.getvalue())
+
+    def test_7_model_bawaan_ada_di_repositori(self):
+        topik = perbarui_topik.baca_topik(perbarui_topik.FOLDER_TOPIK / f'{perbarui_topik.MODEL_BAWAAN}.csv')
+        self.assertEqual([t['nomor'] for t in topik], list(range(27)))
+        self.assertTrue((perbarui_topik.FOLDER_TOPIK / f'{perbarui_topik.MODEL_BAWAAN}.pickle').exists())
+
+    def test_8_jenis_dokumen(self):
+        f = perbarui_topik.jenis_riset
+        self.assertTrue(f('Article') and f('Review') and f('Conference Paper') and f(None))
+        self.assertFalse(f('Erratum') or f('Short Survey') or f('Conference Review') or f('Retracted'))
 
 
 if __name__ == '__main__':

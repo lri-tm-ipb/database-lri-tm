@@ -12,6 +12,7 @@ const MIGRASI = [
   '../supabase/migrations/20261022064922_dasbor.sql',
   '../supabase/migrations/20261026030004_sheet_peneliti.sql',
   '../supabase/migrations/20261026043335_rekap_indikator.sql',
+  '../supabase/migrations/20261029065748_daftar_publikasi_topik.sql',
 ];
 
 export async function siapkanDb(db) {

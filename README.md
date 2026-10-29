@@ -62,7 +62,7 @@ E. Sheet Rekap Input LRI-TM → Rekap.gs (proyek Apps Script admin, tiap malam) 
 | Netlify: pengaturan dashboard | https://app.netlify.com/projects/dasbor-lri-tm |
 | Kunci dan kuota Scopus API | https://dev.elsevier.com |
 | Kebijakan tampilan data Scopus | https://dev.elsevier.com/ir_cris_vivo.html |
-| Kode proyek topik (GitHub, privat) | https://github.com/lri-tm-ipb/lri-tm-topik |
+| Proyek pelatihan model topik (GitHub, privat; hanya untuk melatih ulang) | https://github.com/lri-tm-ipb/lri-tm-topik |
 
 ## Isi paket
 
@@ -73,7 +73,7 @@ E. Sheet Rekap Input LRI-TM → Rekap.gs (proyek Apps Script admin, tiap malam) 
 | `supabase/migrations/20261019053812_peneliti_scopus.sql` | Unit BRAIN dan LRI-TM, tabel peneliti dan Scopus, role `pengambil_scopus` | Terpasang di proyek |
 | `supabase/migrations/20261019055121_keterangan_kolom_scopus.sql` | Keterangan kolom `publikasi` sesuai aturan Elsevier | Terpasang di proyek |
 | `supabase/migrations/20261022030959_profil_tambahan_topik.sql` | Profil Scopus kedua per peneliti, tabel topik riset | Terpasang di proyek |
-| `supabase/migrations/20261022062437_simpan_topik.sql` | Fungsi `simpan_topik` untuk `impor_topik.py` | Terpasang di proyek |
+| `supabase/migrations/20261022062437_simpan_topik.sql` | Fungsi `simpan_topik` untuk `perbarui_topik.py` | Terpasang di proyek |
 | `supabase/migrations/20261022064922_dasbor.sql` | Schema `dasbor`: fungsi baca publik untuk dashboard (bagian C) | Terpasang; `dasbor` sudah ada di Exposed schemas |
 | `supabase/migrations/20261026030004_sheet_peneliti.sql` | Cakupan token, `tanpa_gelar`, dan `sinkron_peneliti` untuk Google Sheet peneliti (bagian D) | Terpasang 26 Oktober 2026 |
 | `supabase/functions/terima-peneliti/index.ts` | Edge Function penerima Google Sheet peneliti (bagian D) | Terpasang 26 Oktober 2026 (`verify_jwt = false`) |
@@ -81,17 +81,18 @@ E. Sheet Rekap Input LRI-TM → Rekap.gs (proyek Apps Script admin, tiap malam) 
 | `supabase/migrations/20261026043335_rekap_indikator.sql` | Tabel dan aturan hitung indikator kinerja, `sinkron_rekap`, `dasbor.indikator` (bagian E) | Terpasang 26 Oktober 2026 |
 | `supabase/functions/terima-rekap/index.ts` | Edge Function penerima Rekap Input LRI-TM (bagian E) | Terpasang 26 Oktober 2026 (`verify_jwt = false`) |
 | `apps-script/Rekap.gs` | Pengirim Rekap Input LRI-TM, untuk proyek Apps Script terpisah milik admin (bagian E) | Terpasang di proyek Apps Script Haidar (26 Oktober 2026) |
+| `supabase/migrations/20261029065748_daftar_publikasi_topik.sql` | Fungsi `daftar_publikasi_topik` untuk `perbarui_topik.py`: judul dan abstrak publikasi 2023+, hanya untuk role `pengambil_scopus` | Terpasang 29 Oktober 2026 |
 | `dasbor/index.html`, `dasbor/_headers`, `dasbor/netlify.toml` | Halaman dashboard riset LRI-TM, membaca data langsung dari Supabase | Terbit di https://dasbor-lri-tm.netlify.app |
 | `supabase/functions/terima-kegiatan/index.ts` | Edge Function penerima form | Terpasang di proyek |
 | `apps-script/Code.gs` | Kode untuk Google Sheets (langkah A3) | Terpasang di spreadsheet form |
 | `skrip/impor_peneliti.py` | Impor daftar peneliti dari Excel | Data 2026 sudah diimpor |
 | `skrip/ambil_scopus.py` | Mengambil data Scopus ke database | **Perlu dijalankan dari jaringan IPB (bagian B)** |
-| `skrip/impor_topik.py` | Mengimpor topik riset dari proyek `lri-tm-topik` ke database | 27 topik sudah diimpor (22 Oktober 2026) |
+| `skrip/perbarui_topik.py`, `topik/` | Menempelkan publikasi ke 27 topik riset dengan model BERTopic di folder `topik/`, lalu menyimpannya ke database | Sejak 29 Oktober 2026 menggantikan `impor_topik.py` dan proyek `lri-tm-topik` di pembaruan bulanan |
 | `skrip/1-uji-coba.bat`, `skrip/2-ambil-semua.bat` | Menjalankan `ambil_scopus.py` di Windows dengan klik dua kali | |
-| `skrip/3-perbarui-bulanan.bat` | Pembaruan bulanan sekali klik: ambil Scopus, perbarui topik di `lri-tm-topik`, impor topik. `/kering` = periksa tanpa menyimpan, `/otomatis` = tanpa jeda, log ke `skrip/log/` | Diuji 27 Oktober 2026 dengan `/kering` |
+| `skrip/3-perbarui-bulanan.bat` | Pembaruan bulanan sekali klik: ambil Scopus, lalu perbarui topik riset. Pertama kali, memasang Python dan paket di folder `.venv`. `/kering` = periksa tanpa menyimpan, `/otomatis` = tanpa jeda, log ke `skrip/log/` | Diuji 29 Oktober 2026 |
 | `skrip/4-pasang-jadwal-bulanan.bat` | Memasang jadwal Task Scheduler: `3-perbarui-bulanan.bat /otomatis` tiap tanggal 1 pukul 07.00, jalan begitu komputer menyala kalau terlewat, juga saat memakai baterai. `/hapus` = hapus jadwal | Dipasang di laptop Haidar 27 Oktober 2026; belum di komputer LRI |
 | `skrip/BACA-SAYA.txt` | Petunjuk singkat untuk staf yang menjalankan pengambilan Scopus | |
-| `skrip/.env.contoh`, `skrip/requirements.txt` | Contoh pengaturan dan daftar paket Python | |
+| `skrip/.env.contoh`, `skrip/requirements.txt`, `skrip/requirements-topik.txt` | Contoh pengaturan dan daftar paket Python (`requirements-topik.txt`: paket BERTopic dengan versi terkunci, untuk `.venv`) | |
 | `tests/` | Uji otomatis lokal, untuk pengembangan lanjutan | Opsional |
 | `CLAUDE.md`, `HANDOVER.md`, `.mcp.json`, `.claude/settings.json` | Konteks, status, koneksi Supabase read-only, dan aturan akses untuk Claude Code | Dibaca otomatis oleh Claude Code |
 
@@ -361,30 +362,42 @@ kalau kuota habis di tengah jalan, pengambilan berikutnya melanjutkan dari situ.
 Satu peneliti butuh sekitar 2 permintaan ditambah 1 permintaan per 25 publikasi, jadi
 50 peneliti masih jauh di bawah batas.
 
-### Mengimpor topik dari proyek `lri-tm-topik`
+### Topik riset (BERTopic)
 
-Topik riset dihitung di proyek terpisah `lri-tm-topik` (BERTopic). `impor_topik.py`
-membaca dua berkas hasilnya, tanpa mengubah proyek itu:
+Topik riset dihitung di proyek ini oleh `skrip/perbarui_topik.py`, dengan model BERTopic
+yang dilatih di proyek `lri-tm-topik` lalu disalin ke folder `topik/`:
 
-- `output/tabel_validasi_topik_scopus.csv`: nomor, nama, dan kata kunci tiap topik
-- `data/processed/publikasi_scopus_topik.parquet`: topik tiap publikasi (lewat Scopus EID)
+- `topik/bertopic_lri_tm_scopus_2026_10.pickle`: model 27 topik, dilatih 22 Oktober 2026
+- `topik/bertopic_lri_tm_scopus_2026_10.csv`: nomor, nama, dan kata kunci tiap topik
 
-lalu menyimpannya lewat fungsi `private.simpan_topik` dengan `DATABASE_URL` yang sama
-seperti `ambil_scopus.py`. Jalankan setelah proyek topik diperbarui:
+Skrip membaca judul dan abstrak publikasi berpenulis LRI sejak 2023 lewat
+`private.daftar_publikasi_topik`, melewati erratum, editorial, dan jenis sejenisnya, lalu
+menempelkan tiap publikasi ke topik yang sudah ada. Model tidak dilatih ulang, jadi nama
+topik tetap. Hasilnya disimpan lewat `private.simpan_topik` dengan `DATABASE_URL` yang sama
+seperti `ambil_scopus.py`. `3-perbarui-bulanan.bat` menjalankannya setelah pengambilan
+Scopus, sehingga publikasi baru langsung bertopik.
 
-```bash
-python impor_topik.py --kering   # baca dan periksa saja
-python impor_topik.py
+Paketnya berat (BERTopic dan PyTorch, sekitar 2 GB) dan versinya dikunci di
+`skrip/requirements-topik.txt`, sama dengan saat model dilatih. `3-perbarui-bulanan.bat`
+memasangnya di folder `.venv` saat pertama kali. Menjalankan sendiri dari folder proyek:
+
+```bat
+.venv\Scripts\python.exe skrip\perbarui_topik.py --kering
+.venv\Scripts\python.exe skrip\perbarui_topik.py
 ```
 
-- Folder proyek topik bawaannya `D:\Users\Downloads\lri-tm-topik`. Di komputer lain,
-  pakai `--folder-topik` atau isi `FOLDER_TOPIK` di `.env`.
-- Skrip berhenti kalau ada topik yang belum bernama di tabel validasi.
-- Publikasi yang belum ada di database dilaporkan: jalankan `ambil_scopus.py` dulu, lalu
-  impor lagi. Menjalankan ulang aman; tautan yang sudah ada tidak digandakan.
-- **Kalau model topik dilatih ulang,** nomor topik berubah arti. Simpan dengan nama model
-  baru (`--model ...`, dan ganti `MODEL_BAWAAN` di skrip), supaya model lama tidak
-  tercampur.
+- `--kering` menempelkan topik dan menampilkan jumlah publikasi per topik tanpa menyimpan.
+- Pertama kali, model bahasa `paraphrase-multilingual-MiniLM-L12-v2` (sekitar 460 MB)
+  diunduh dan disimpan di komputer.
+- Menjalankan ulang aman: tautan yang sudah ada tidak digandakan, dan jumlah publikasi
+  yang pindah topik dilaporkan.
+- **Melatih ulang model** (misalnya setahun sekali, dengan nama topik yang divalidasi
+  ulang) tetap dikerjakan di proyek `lri-tm-topik`. Salin model dan tabel validasinya ke
+  `topik/` dengan nama model baru: berkas `.pickle` dan `.csv` berkolom `topik_id`,
+  `nama_topik_disepakati`, `kata_kunci`. Ganti `MODEL_BAWAAN` di `perbarui_topik.py`, lalu
+  jalankan skrip itu. Nomor topik model baru berbeda arti, jadi model lama tetap tersimpan
+  terpisah; dashboard memakai model yang paling akhir disimpan. Kalau versi paket di proyek
+  itu berubah, samakan juga `requirements-topik.txt`.
 
 ### Memasang pembaruan bulanan di komputer baru
 
@@ -404,57 +417,47 @@ Langkah, di Command Prompt:
 1. Pasang Python 3.12 dari https://www.python.org/downloads/ (centang **Add python.exe to
    PATH**) dan Git dari https://git-scm.com. Berhasil kalau `py -3.12 --version` dan
    `git --version` menampilkan versinya.
-2. Ambil kode. Saat pertama kali, jendela login GitHub muncul. Model topik ikut di
-   repositori `lri-tm-topik`.
+2. Ambil kode. Saat pertama kali, jendela login GitHub muncul. Model topik ikut di folder
+   `topik`.
    ```bat
    mkdir C:\LRI
    cd /d C:\LRI
    git clone https://github.com/lri-tm-ipb/database-lri-tm.git
-   git clone https://github.com/lri-tm-ipb/lri-tm-topik.git
    ```
-3. Siapkan proyek topik. `requirements-lock.txt` menjaga versi paket sama dengan saat model
-   dilatih; dengan versi lain, model bisa gagal dimuat.
-   ```bat
-   cd /d C:\LRI\lri-tm-topik
-   py -3.12 -m venv .venv
-   .venv\Scripts\python.exe -m pip install -r requirements-lock.txt
-   copy .env.example .env
-   notepad .env
-   ```
-   Isi `SCOPUS_API_KEY=` lalu simpan. Baris lain boleh dibiarkan kosong.
-4. Isi pengaturan skrip database: `DATABASE_URL`, `SCOPUS_API_KEY` (kunci yang sama dengan
-   langkah 3), dan `FOLDER_TOPIK=C:\LRI\lri-tm-topik`.
+3. Isi pengaturan: `DATABASE_URL` dan `SCOPUS_API_KEY`, lalu simpan.
    ```bat
    cd /d C:\LRI\database-lri-tm\skrip
    copy .env.contoh .env
    notepad .env
    ```
-5. Dari jaringan IPB, uji tanpa menyimpan: `3-perbarui-bulanan.bat /kering`. Berhasil
-   kalau tertulis "SELESAI. Pemeriksaan berhasil". Mode ini melewati langkah topik.
-6. Jalankan sungguhan sekali: klik dua kali `3-perbarui-bulanan.bat`, jangan pada tanggal 1
-   supaya tidak bersamaan dengan komputer lama. Lari pertama lebih lama karena model
-   embedding (sekitar 500 MB) diunduh dan proyek topik menarik ulang data Scopus. Berhasil
-   kalau tertulis "SELESAI. Publikasi, metrik, dan topik di dashboard LRI sudah
-   terbarui" dan dashboard menampilkan data terbaru.
+4. Dari jaringan IPB, uji tanpa menyimpan: `3-perbarui-bulanan.bat /kering`. Pertama kali
+   butuh 10–20 menit, karena Python dan paket BERTopic dipasang di folder `.venv` (sekitar
+   2 GB) dan model bahasa (sekitar 460 MB) diunduh. Berhasil kalau daftar 27 topik muncul
+   dan tertulis "SELESAI. Pemeriksaan berhasil".
+5. Jalankan sungguhan sekali: klik dua kali `3-perbarui-bulanan.bat`, jangan pada tanggal 1
+   supaya tidak bersamaan dengan komputer lama. Berhasil kalau tertulis "SELESAI.
+   Publikasi, metrik, dan topik di dashboard LRI sudah terbarui" dan dashboard menampilkan
+   data terbaru.
 
-Setelah langkah 6, komputer baru siap sebagai cadangan. Pindahkan jadwal setelah terbukti:
+Setelah langkah 5, komputer baru siap sebagai cadangan. Pindahkan jadwal setelah terbukti:
 
-7. Di komputer baru, klik dua kali `4-pasang-jadwal-bulanan.bat` dari akun Windows yang
+6. Di komputer baru, klik dua kali `4-pasang-jadwal-bulanan.bat` dari akun Windows yang
    dipakai sehari-hari. Di komputer lama, jalankan `4-pasang-jadwal-bulanan.bat /hapus`.
    Hanya satu komputer yang terjadwal: dua komputer yang berjalan bersamaan membuang kuota
    dan bisa saling tunggu di database. Berhasil kalau di Task Scheduler tugas "Pembaruan
    Bulanan Database LRI" berstatus Ready, jadwal berikutnya tanggal 1 pukul 07.00.
-8. Saat serah terima akhir, buat kata sandi baru (B2), ganti kata sandinya di
-   `DATABASE_URL` komputer baru, lalu ulangi langkah 5. Komputer lama otomatis tidak bisa
+7. Saat serah terima akhir, buat kata sandi baru (B2), ganti kata sandinya di
+   `DATABASE_URL` komputer baru, lalu ulangi langkah 4. Komputer lama otomatis tidak bisa
    menulis ke database lagi; hapus `skrip\.env` di sana.
 
 Perubahan kode di GitHub diambil dengan `git pull` di `C:\LRI\database-lri-tm`.
 
 | Pesan | Penyebab | Solusi |
 |---|---|---|
-| `'py' is not recognized` | Python belum terpasang atau tidak masuk PATH | Pasang ulang Python dan centang **Add python.exe to PATH** |
+| `'py' is not recognized` atau `Python 3.12 tidak ditemukan` | Python 3.12 belum terpasang atau tidak masuk PATH | Pasang ulang Python 3.12 dan centang **Add python.exe to PATH** |
 | `Repository not found` saat clone | Akun GitHub belum anggota `lri-tm-ipb` | Terima undangan di https://github.com/orgs/lri-tm-ipb/invitation |
-| `Proyek topik tidak ditemukan` | `FOLDER_TOPIK` salah atau `.venv` belum dibuat | Periksa langkah 3 dan baris `FOLDER_TOPIK` |
+| `Gagal memasang paket Python` | Internet putus saat memasang paket | Jalankan lagi; paket yang sudah terpasang tidak diunduh ulang |
+| `File model topik tidak ditemukan` | Folder `topik` tidak lengkap | Jalankan `git pull` di `C:\LRI\database-lri-tm` |
 | `password authentication failed` | Kata sandi di `DATABASE_URL` salah atau sudah diganti | Salin ulang, atau buat kata sandi baru (B2) |
 
 Pesan lain ada di "Kalau ada masalah (skrip Scopus)" di bawah.
@@ -513,7 +516,7 @@ pengelola langganan Scopus.
 
 Halaman `dasbor/index.html` menampilkan peneliti, publikasi, topik riset, dan kegiatan
 tiap unit. Datanya dibaca langsung dari Supabase setiap kali halaman dibuka, jadi
-dashboard ikut berubah setelah `ambil_scopus.py` atau `impor_topik.py` dijalankan,
+dashboard ikut berubah setelah `ambil_scopus.py` atau `perbarui_topik.py` dijalankan,
 setelah daftar peneliti tahun baru diimpor, atau setelah ada kiriman form kegiatan.
 
 ### Cara kerjanya
@@ -523,7 +526,7 @@ setelah daftar peneliti tahun baru diimpor, atau setelah ada kiriman form kegiat
   fungsi di schema `dasbor`; tabel tetap tertutup.
 - Schema `dasbor` harus tercantum di Supabase: Settings → Data API → *Exposed schemas*.
 - Keanggotaan peneliti memakai periode terbaru di `peneliti_pusat`, dan topik memakai
-  model yang paling akhir diimpor `impor_topik.py`.
+  model yang paling akhir disimpan `perbarui_topik.py`.
 
 | Fungsi | Isi |
 |---|---|
@@ -770,10 +773,11 @@ ada di menu **Eksekusi** di proyek Apps Script.
 - Apps Script tidak memegang secret key Supabase. Token form hanya bisa menjalankan
   tiga aksi: `kirim`, `daftar`, dan `ping`. Jangan bagikan `TOKEN_FORM`; kalau bocor,
   buat token baru (langkah A1).
-- Skrip Scopus dan `impor_topik.py` memakai role `pengambil_scopus`, bukan `postgres`.
-  Role ini hanya bisa menjalankan empat fungsi: membaca daftar peneliti (ID, nama, ID
-  Scopus), membaca profil Scopus tambahan, menyimpan hasil Scopus, dan menyimpan topik.
-  Ia tidak bisa membaca tabel lain, token form, atau mengubah daftar peneliti.
+- Skrip Scopus dan `perbarui_topik.py` memakai role `pengambil_scopus`, bukan `postgres`.
+  Role ini hanya bisa menjalankan lima fungsi: membaca daftar peneliti (ID, nama, ID
+  Scopus), membaca profil Scopus tambahan, menyimpan hasil Scopus, membaca judul dan
+  abstrak publikasi berpenulis LRI sejak 2023 (untuk topik), dan menyimpan topik. Ia tidak
+  bisa membaca tabel secara langsung, token form, atau mengubah daftar peneliti.
 - Jangan bagikan atau unggah file `.env` (GitHub, Drive bersama, chat). Kalau bocor,
   jalankan B2 lagi.
 - `DATABASE_URL_ADMIN` berisi kata sandi database utama. Isi hanya saat dibutuhkan di
@@ -791,14 +795,15 @@ Form kegiatan:
 Peneliti dan Scopus:
 - Publikasi diambil berdasarkan ID Scopus, termasuk profil tambahan. Peneliti tanpa ID
   belum ikut.
-- Topik di tabel `topik` berasal dari proyek `lri-tm-topik`. Pembaruan bulanan di proyek
-  itu masuk ke Supabase setelah `impor_topik.py` dijalankan; belum otomatis.
+- Topik riset memakai model yang dilatih Oktober 2026. Bidang riset baru di luar 27 topik
+  itu baru muncul sebagai topik setelah model dilatih ulang di proyek `lri-tm-topik`;
+  sementara itu publikasinya masuk ke topik terdekat.
 - Semua publikasi di profil ikut terambil, termasuk yang terbit sebelum bergabung dengan
   LRI. Afiliasi penulis belum disimpan, jadi publikasi belum bisa dipilah menurut afiliasi
   IPB; pemilahan menurut tahun bisa lewat kolom `tahun` atau `--tahun-mulai`.
 - Pembaruan bulanan bisa sekali klik (`skrip/3-perbarui-bulanan.bat`) dan dijadwalkan
-  (`skrip/4-pasang-jadwal-bulanan.bat`), tetapi harus di komputer yang ada di jaringan IPB
-  dan sudah memasang proyek `lri-tm-topik`. Jadwalnya belum dipasang di komputer LRI.
+  (`skrip/4-pasang-jadwal-bulanan.bat`), tetapi harus di komputer yang ada di jaringan IPB.
+  Jadwalnya belum dipasang di komputer LRI.
 
 Dashboard (bagian C):
 - Unit tiap publikasi mengikuti keanggotaan peneliti periode terbaru, bukan unit saat
@@ -827,12 +832,12 @@ Membutuhkan Node.js 22 atau lebih baru, dan Python 3.10 atau lebih baru.
 cd tests
 npm install
 npm run uji                  # keempat uji Node di bawah
-node uji_sql.mjs             # 80 uji: tabel, keamanan, token, validasi, peneliti, Scopus, topik, dasbor, Sheet peneliti, rekap
+node uji_sql.mjs             # 82 uji: tabel, keamanan, token, validasi, peneliti, Scopus, topik, dasbor, Sheet peneliti, rekap
 node uji_apps_script.mjs     # 19 uji: Code.gs → Edge Function → database, semuanya lokal
 node uji_sheet_peneliti.mjs  # 10 uji: Peneliti.gs → terima-peneliti → database
 node uji_rekap.mjs           # 7 uji: Rekap.gs → terima-rekap → database
 pip install -r ../skrip/requirements.txt
-python uji_skrip.py       # 19 uji: impor_peneliti.py, ambil_scopus.py, impor_topik.py
+python uji_skrip.py       # 21 uji: impor_peneliti.py, ambil_scopus.py, perbarui_topik.py (model tiruan)
 ```
 
 `uji_apps_script.mjs`, `uji_sheet_peneliti.mjs`, dan `uji_rekap.mjs` menjalankan `Code.gs`,

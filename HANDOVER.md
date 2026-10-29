@@ -1,6 +1,6 @@
 # Handover: data peneliti tiap pusat → Scopus → Supabase
 
-Diperbarui 26 Oktober 2026 oleh sesi Claude Code di laptop ini. Tugas 0–3 selesai
+Diperbarui 29 Oktober 2026 oleh sesi Claude Code di laptop ini. Tugas 0–3 selesai
 (proyek topik sudah di-push, 27 topik sudah di Supabase). Tugas 4 tinggal konfirmasi
 empat ID ke pusat. Tugas 5 selesai: dashboard live di https://dasbor-lri-tm.netlify.app;
 tinggal ditempel di situs LRI. Tugas 7 (Google Sheet peneliti) selesai dan sudah dipakai:
@@ -15,9 +15,9 @@ dulu sebagai tabel di Supabase. Dashboard dibuat setelahnya.
 
 ## Sudah selesai
 
-- **Database.** 9 migrasi terpasang (ke-6 dan ke-7 dibuat 22 Oktober: `simpan_topik` dan
-  `dasbor`; ke-8 `sheet_peneliti` dan ke-9 `rekap_indikator` 26 Oktober). Advisor
-  keamanan (dicek 26 Oktober) hanya berisi INFO `rls_enabled_no_policy` (disengaja) dan
+- **Database.** 10 migrasi terpasang (ke-6 dan ke-7 dibuat 22 Oktober: `simpan_topik` dan
+  `dasbor`; ke-8 `sheet_peneliti` dan ke-9 `rekap_indikator` 26 Oktober; ke-10
+  `daftar_publikasi_topik` 29 Oktober). Advisor keamanan (dicek 26 dan 29 Oktober) hanya berisi INFO `rls_enabled_no_policy` (disengaja) dan
   WARN `anon/authenticated_security_definer_function_executable` untuk 11 fungsi `dasbor`
   (pengecualian publik yang disetujui). WARN `pg_net` sudah hilang.
 - **Peneliti 2026.** 51 peneliti diimpor dari `Peneliti_Dosen_Pusat_Studi_LRITM_2026.xlsx`
@@ -126,7 +126,8 @@ Selesai di proyek ini (tahap 5):
 
 - Migrasi `20261022062437_simpan_topik.sql` (dipasang lewat konektor Supabase atas izin
   Haidar): `private.simpan_topik(model, data)` untuk `pengambil_scopus`.
-- `skrip/impor_topik.py` (butuh `pyarrow`, sudah di `requirements.txt`).
+- `skrip/impor_topik.py` (butuh `pyarrow`, sudah di `requirements.txt`). Dihapus 29 Oktober,
+  digantikan `skrip/perbarui_topik.py` (lihat Tugas 9, "Penyatuan BERTopic").
 - Diimpor sebagai model `bertopic_lri_tm_scopus_2026_10`: 27 topik, 773 publikasi, 0 EID
   tidak dikenal, 0 publikasi bertopik ganda. Jumlah per topik sama persis dengan hasil
   proyek topik. Model lama `bertopic_lri_tm_scopus` (20 topik, 260 tautan) **dibiarkan
@@ -137,9 +138,9 @@ Selesai di proyek ini (tahap 5):
 - Uji: 55 SQL + 19 Apps Script + 19 Python, semua lulus. Node.js 24 LTS dipasang (winget)
   karena sebelumnya belum ada di laptop ini.
 
-**Alur bulanan sekarang** (sejak 27 Oktober sekali klik: `skrip/3-perbarui-bulanan.bat`):
-`ambil_scopus.py` → `07_perbarui_otomatis.py scopus` di proyek topik (isi
-`perbarui_data.bat`) → `impor_topik.py`.
+**Alur bulanan sekarang** (sejak 29 Oktober, sekali klik `skrip/3-perbarui-bulanan.bat`):
+`ambil_scopus.py` → `perbarui_topik.py` (model di folder `topik/`). Proyek topik tidak
+dipakai lagi tiap bulan, hanya untuk melatih ulang model.
 
 ### 4. Temuan data untuk dicek bersama pusat
 
@@ -404,14 +405,40 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   akun dan akses, proses otomatis dan pemindahan pemicu, rutinitas bulanan, daftar
   peneliti, kegiatan dan indikator, tabel masalah umum, keamanan dan cara membuat token
   baru, serta tautan penting. Perbarui kalau kepemilikan atau alur berubah.
-- **Keputusan Haidar (27 dan 29 Oktober):** dari proyek `lri-tm-topik` hanya hasil
-  topiknya yang dipakai, untuk bagian "Topik riset" di dashboard LRI: tiap bulan
-  `07_perbarui_otomatis.py scopus` menulis `data/processed/publikasi_scopus_topik.parquet`,
-  lalu `impor_topik.py` (keduanya lewat `3-perbarui-bulanan.bat`). Tampilan dashboard
+- **Keputusan Haidar (27 dan 29 Oktober):** dari proyek `lri-tm-topik` hanya model
+  topiknya yang dipakai, untuk bagian "Topik riset" di dashboard LRI. Tampilan dashboard
   milik proyek itu tidak dipakai sama sekali dan tidak dicantumkan di proyek ini.
-- **Tutorial setup laptop LRI** (29 Oktober): README bagian B "Memasang pembaruan bulanan di
-  komputer baru" dan bagian "Memasang pembaruan bulanan di laptop LRI" di panduan admin
-  (dengan diagram). Tiga fase: laptop LRI disiapkan dan diuji dengan `DATABASE_URL`
+- **Penyatuan BERTopic** (29 Oktober, disetujui Haidar: "kerjakan dengan rencana itu"):
+  bagian proyek topik yang dipakai tiap bulan dipindah ke proyek ini.
+  - `topik/bertopic_lri_tm_scopus_2026_10.pickle` (salinan `models/bertopic_lri_tm_scopus`,
+    md5 sama, 2,6 MB) dan `.csv` (27 topik: `topik_id;nama_topik_disepakati;kata_kunci`,
+    tanpa kolom contoh judul dan nama peneliti). `.gitignore` mengecualikan `topik/*.csv`;
+    `*.pickle` binary di `.gitattributes`.
+  - Migrasi `20261029065748_daftar_publikasi_topik.sql` (lewat konektor): fungsi
+    `private.daftar_publikasi_topik(p_tahun_mulai)` hanya untuk `pengambil_scopus`; md5 isi
+    fungsinya sama dengan PGlite lokal; tidak bisa dijalankan `anon`, `authenticated`,
+    `service_role`; Security Advisor tidak bertambah. Ini melonggarkan role skrip: kini bisa
+    membaca judul dan abstrak publikasi berpenulis LRI (tetap tidak publik).
+  - `skrip/perbarui_topik.py`: teks dan saringan jenis dokumen disamakan dengan proyek topik
+    (judul + ". " + abstrak, tag markup, erratum/note/letter/editorial/conference review/
+    short survey/retracted dilewati), penempelan outlier lewat c-TF-IDF seperti
+    `07_perbarui_otomatis.py`, simpan lewat `simpan_topik`. `impor_topik.py` dihapus.
+  - `skrip/requirements-topik.txt`: 54 paket dengan versi persis `requirements-lock.txt`
+    proyek topik (Python 3.12). `.venv` di folder proyek dibuat otomatis oleh
+    `3-perbarui-bulanan.bat`; di laptop ini sudah dibuat (1,5 GB).
+  - Diverifikasi terhadap data asli: 774 publikasi, 1 erratum dilewati, 773 ditempelkan
+    (197 lewat topik terdekat), peta EID→topik **sama persis** dengan database (md5
+    `1f52f74d…`) dan dengan parquet proyek topik. Penyimpanan sungguhan: 27 topik,
+    773 tautan, 0 baru, 0 pindah; md5 database tidak berubah. `3-perbarui-bulanan.bat
+    /kering /otomatis` lulus (kode 0).
+  - Keuntungan: satu repositori dan satu `.env`, Scopus ditarik sekali sebulan, dan
+    peneliti baru di Sheet langsung ikut bertopik (tidak perlu `tambah_peneliti.bat`).
+  - Tugas Task Scheduler milik proyek topik di laptop Haidar (tanggal 1 pukul 02.00 dan
+    03.00) tidak dibutuhkan lagi; Haidar bisa menghapusnya sendiri.
+- **Tutorial setup laptop LRI** (29 Oktober, disederhanakan setelah penyatuan BERTopic
+  menjadi 7 langkah): README bagian B "Memasang pembaruan bulanan di komputer baru" dan
+  bagian "Memasang pembaruan bulanan di laptop LRI" di panduan admin (dengan diagram). Tiga
+  fase: laptop LRI disiapkan dan diuji dengan `DATABASE_URL`
   salinan dari laptop Haidar dan kunci Scopus milik admin; jadwal dipindah
   (`4-pasang-jadwal-bulanan.bat` di LRI, `/hapus` di laptop Haidar); kata sandi
   `pengambil_scopus` dibuat ulang saat serah terima akhir. Keduanya aman berjalan
@@ -435,18 +462,18 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   repositori GitHub (Base directory `dasbor`), lalu situs lama dihapus Haidar dan situs
   baru diganti nama menjadi `dasbor-lri-tm`, supaya alamat (dan iframe di situs LRI)
   tidak berubah.
-- **Pembaruan bulanan sekali klik** (27 Oktober): `skrip/3-perbarui-bulanan.bat`
-  menjalankan ambil Scopus → `07_perbarui_otomatis.py scopus` di proyek topik (Python
-  `.venv` proyek itu langsung, karena `perbarui_data.bat` berhenti di `pause`) →
-  `impor_topik.py`, berhenti di langkah pertama yang gagal. `/kering` = Scopus 2 peneliti
-  tanpa menyimpan, langkah 2 dilewati, impor `--kering`; `/otomatis` = tanpa `pause`, log
-  `skrip/log/perbarui-bulanan-<tanggal>.txt` (diabaikan git). Folder topik dari variabel
-  `FOLDER_TOPIK`, baris `FOLDER_TOPIK=` di `.env`, atau `D:\Users\Downloads\lri-tm-topik`.
+- **Pembaruan bulanan sekali klik** (27 Oktober, diubah 29 Oktober):
+  `skrip/3-perbarui-bulanan.bat` menyiapkan `.venv` (`py -3.12 -m venv`, lalu
+  `pip install -r requirements-topik.txt`), lalu menjalankan ambil Scopus →
+  `perbarui_topik.py`, berhenti di langkah pertama yang gagal. `/kering` = Scopus 2 peneliti
+  tanpa menyimpan dan topik `--kering`; `/otomatis` = tanpa `pause`, log
+  `skrip/log/perbarui-bulanan-<tanggal>.txt` (diabaikan git).
   `skrip/4-pasang-jadwal-bulanan.bat` memasang tugas Task Scheduler "Pembaruan Bulanan
   Database LRI" (tanggal 1, 07.00, `StartWhenAvailable`, batas 2 jam; `/hapus`). Diuji di
-  laptop ini: `/kering /otomatis` lulus (2 peneliti, 27 topik, 773 publikasi, kode 0) dan
-  jalur gagal (folder topik salah → kode 1). Belum diuji: langkah 2 dan 3 sungguhan;
-  kiriman sungguhan pertama = jadwal 1 November 07.00 di laptop ini (lihat `skrip/log`).
+  laptop ini (29 Oktober, versi dua langkah): `/kering /otomatis` lulus (2 peneliti,
+  773 publikasi ke 27 topik, kode 0); `perbarui_topik.py` sungguhan juga sudah dijalankan.
+  Belum diuji: pengambilan Scopus penuh lewat `.bat`; kiriman sungguhan pertama = jadwal
+  1 November 07.00 di laptop ini (lihat `skrip/log`).
   `4-pasang-jadwal-bulanan.bat` dipasang di laptop Haidar 27 Oktober atas permintaannya:
   tugas berikutnya 1 November 2026 07.00, `StartWhenAvailable`, boleh jalan saat baterai,
   batas 2 jam, login interaktif user haida. `Set-ScheduledTask -InputObject` menolak

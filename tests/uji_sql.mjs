@@ -473,16 +473,19 @@ await uji('topik tanpa nama atau nomor dilewati; model kosong ditolak', async ()
 });
 
 console.log('\nRole pengambil_scopus');
-await uji('hanya bisa memanggil fungsi Scopus dan simpan_topik', async () => {
+await uji('hanya bisa memanggil fungsi Scopus dan topik', async () => {
   const fungsi = async (f) =>
     (await satu(`select has_function_privilege('pengambil_scopus', $1, 'execute') as boleh`, [f])).boleh;
   assert.equal(await fungsi('private.daftar_peneliti_scopus()'), true);
   assert.equal(await fungsi('private.daftar_profil_tambahan()'), true);
   assert.equal(await fungsi('private.simpan_hasil_scopus(bigint, jsonb)'), true);
   assert.equal(await fungsi('private.simpan_topik(text, jsonb)'), true);
+  assert.equal(await fungsi('private.daftar_publikasi_topik(smallint)'), true);
   for (const role of ['anon', 'authenticated', 'service_role']) {
-    const r = await satu(`select has_function_privilege($1, 'private.simpan_topik(text, jsonb)', 'execute') as boleh`, [role]);
-    assert.equal(r.boleh, false, `${role} bisa mengeksekusi simpan_topik`);
+    for (const f of ['private.simpan_topik(text, jsonb)', 'private.daftar_publikasi_topik(smallint)']) {
+      const r = await satu(`select has_function_privilege($1, $2, 'execute') as boleh`, [role, f]);
+      assert.equal(r.boleh, false, `${role} bisa mengeksekusi ${f}`);
+    }
   }
   assert.equal(await fungsi('private.cek_id_scopus_unik()'), false);
   assert.equal(await fungsi('private.impor_peneliti(jsonb, smallint)'), false);
@@ -965,6 +968,45 @@ await uji('data rekap tidak valid ditolak utuh', async () => {
   await assert.rejects(sinkronRekap({ lembar: { desa_mitra: {} } }), /harus berupa daftar/);
   await assert.rejects(sinkronRekap({ indikator: {} }), /harus berupa daftar/);
   assert.equal(await jumlahBaris('desa_mitra'), 2);
+});
+
+// ---------------------------------------------------------------------------
+// Publikasi untuk pemodelan topik (migrasi 10). Di bagian akhir supaya data
+// ujinya tidak mengubah angka uji dashboard di atas.
+// ---------------------------------------------------------------------------
+console.log('\nPublikasi untuk topik');
+{
+  const pen = (await satu(`insert into public.peneliti (nama, nama_tanpa_gelar)
+    values ('Topik Uji, M.Si', 'Topik Uji') returning id`)).id;
+  const pub = async (eid, tahun, berpenulis) => {
+    const id = (await satu(`insert into public.publikasi (scopus_eid, judul, tahun, abstrak, jenis_dokumen)
+      values ($1::text, 'Judul ' || $1::text, $2::smallint, 'Abstrak ' || $1::text, 'Article') returning id`, [eid, tahun])).id;
+    if (berpenulis) await db.query('insert into public.penulis_publikasi values ($1, $2)', [id, pen]);
+  };
+  await pub('2-s2.0-TPK1', 2023, true);
+  await pub('2-s2.0-TPK2', 2022, true);
+  await pub('2-s2.0-TPK3', 2026, false);
+  await pub('2-s2.0-TPK4', null, true);
+}
+const publikasiTopik = async (...arg) => (await db.query(
+  `select * from private.daftar_publikasi_topik(${arg.length ? '$1::smallint' : ''})
+   where scopus_eid like '2-s2.0-TPK%'`, arg)).rows;
+await uji('daftar_publikasi_topik: berpenulis LRI, sejak 2023 kecuali diminta lain', async () => {
+  assert.deepEqual(await publikasiTopik(), [{ scopus_eid: '2-s2.0-TPK1', judul: 'Judul 2-s2.0-TPK1',
+    abstrak: 'Abstrak 2-s2.0-TPK1', jenis_dokumen: 'Article', tahun: 2023 }]);
+  assert.deepEqual((await publikasiTopik(2022)).map((r) => r.scopus_eid), ['2-s2.0-TPK1', '2-s2.0-TPK2']);
+});
+await uji('daftar_publikasi_topik jalan untuk pengambil_scopus, ditolak untuk anon', async () => {
+  await db.exec('set role pengambil_scopus');
+  try {
+    assert.equal((await publikasiTopik()).length, 1);
+    await assert.rejects(db.query('select abstrak from public.publikasi'), /permission denied/);
+  } finally {
+    await db.exec('reset role');
+  }
+  await sebagaiAnon(async () => {
+    await assert.rejects(db.query('select * from private.daftar_publikasi_topik()'), /permission denied/);
+  });
 });
 
 console.log(`\n${lulus} uji lulus${process.exitCode ? ', ada yang GAGAL' : ''}.`);

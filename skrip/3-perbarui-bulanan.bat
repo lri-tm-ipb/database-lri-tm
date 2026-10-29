@@ -1,16 +1,16 @@
 @echo off
-rem Pembaruan bulanan database LRI, tiga langkah berurutan:
+rem Pembaruan bulanan database LRI, dua langkah berurutan:
 rem   1. ambil data Scopus ke database (ambil_scopus.py)
-rem   2. tempelkan publikasi baru ke topik di proyek lri-tm-topik (07_perbarui_otomatis.py scopus)
-rem   3. masukkan topik ke database (impor_topik.py)
+rem   2. tempelkan publikasi ke topik riset dan simpan ke database (perbarui_topik.py)
 rem Berhenti di langkah pertama yang gagal. Klik dua kali untuk menjalankan.
 rem Pilihan:
-rem   /kering    periksa akses tanpa menyimpan apa pun (Scopus 2 peneliti, langkah 2 dilewati)
+rem   /kering    periksa akses tanpa menyimpan apa pun (Scopus 2 peneliti, topik tidak disimpan)
 rem   /otomatis  tanpa jeda di akhir; keluaran ditulis ke folder log (dipakai Task Scheduler)
-rem Folder proyek topik: variabel FOLDER_TOPIK, baris FOLDER_TOPIK= di .env, atau
-rem D:\Users\Downloads\lri-tm-topik.
+rem Python dan paket BERTopic dipasang di folder .venv proyek ini saat pertama kali
+rem dijalankan (unduhan sekitar 2 GB, sekali saja).
 setlocal
 cd /d "%~dp0"
+set "VENV=%~dp0..\.venv"
 set "KERING="
 set "OTOMATIS="
 for %%a in (%*) do (
@@ -32,21 +32,10 @@ echo PEMBARUAN BULANAN DATABASE LRI (%date% %time%)
 if defined KERING echo Mode periksa: tidak ada yang disimpan.
 echo.
 
-if not defined FOLDER_TOPIK if exist .env (
-  for /f "usebackq tokens=1,* delims==" %%a in (`findstr /b /c:"FOLDER_TOPIK=" .env`) do set "FOLDER_TOPIK=%%b"
-)
-if not defined FOLDER_TOPIK set "FOLDER_TOPIK=D:\Users\Downloads\lri-tm-topik"
-
-call :cari_python || goto :gagal
-echo Memeriksa paket Python...
-%PY% -m pip install --quiet --disable-pip-version-check --no-warn-script-location -r requirements.txt
-if errorlevel 1 (
-  echo Gagal memasang paket Python. Periksa koneksi internet, lalu coba lagi.
-  goto :gagal
-)
+call :siapkan_python || goto :gagal
 
 echo.
-echo [1/3] Mengambil data Scopus...
+echo [1/2] Mengambil data Scopus...
 if defined KERING (
   %PY% ambil_scopus.py --kering --batas 2
 ) else (
@@ -58,35 +47,14 @@ if errorlevel 1 (
 )
 
 echo.
-echo [2/3] Menempelkan publikasi baru ke topik riset...
+echo [2/2] Menempelkan publikasi ke topik riset...
 if defined KERING (
-  echo Dilewati dalam mode periksa.
-  goto :langkah3
-)
-if not exist "%FOLDER_TOPIK%\.venv\Scripts\python.exe" (
-  echo Proyek topik tidak ditemukan di %FOLDER_TOPIK%
-  echo Isi baris FOLDER_TOPIK= di file .env dengan folder proyek lri-tm-topik.
-  goto :gagal
-)
-pushd "%FOLDER_TOPIK%"
-".venv\Scripts\python.exe" src\07_perbarui_otomatis.py scopus
-set "KODE=%errorlevel%"
-popd
-if not "%KODE%"=="0" (
-  echo Langkah 2 gagal. Pesan lengkapnya ada di atas.
-  goto :gagal
-)
-
-:langkah3
-echo.
-echo [3/3] Memasukkan topik ke database...
-if defined KERING (
-  %PY% impor_topik.py --kering --folder-topik "%FOLDER_TOPIK%"
+  %PY% perbarui_topik.py --kering
 ) else (
-  %PY% impor_topik.py --folder-topik "%FOLDER_TOPIK%"
+  %PY% perbarui_topik.py
 )
 if errorlevel 1 (
-  echo Langkah 3 gagal. Pesan lengkapnya ada di atas.
+  echo Langkah 2 gagal. Pesan lengkapnya ada di atas.
   goto :gagal
 )
 
@@ -108,11 +76,22 @@ set "HASIL=1"
 if not defined OTOMATIS pause
 exit /b %HASIL%
 
-:cari_python
-set "PY="
-py -3 --version >nul 2>nul && set "PY=py -3"
-if not defined PY ( python --version >nul 2>nul && set "PY=python" )
-if defined PY exit /b 0
-echo Python tidak ditemukan.
-echo Pasang Python dari https://www.python.org/downloads/ dan centang "Add python.exe to PATH".
-exit /b 1
+:siapkan_python
+set PY="%VENV%\Scripts\python.exe"
+if exist "%VENV%\Scripts\python.exe" goto :pasang_paket
+echo Menyiapkan Python di folder .venv (sekali saja)...
+py -3.12 -m venv "%VENV%" >nul 2>nul
+if not exist "%VENV%\Scripts\python.exe" python -m venv "%VENV%" >nul 2>nul
+if not exist "%VENV%\Scripts\python.exe" (
+  echo Python 3.12 tidak ditemukan.
+  echo Pasang Python 3.12 dari https://www.python.org/downloads/ dan centang "Add python.exe to PATH".
+  exit /b 1
+)
+:pasang_paket
+echo Memeriksa paket Python (pertama kali bisa 10-20 menit)...
+%PY% -m pip install --quiet --disable-pip-version-check --no-warn-script-location -r requirements-topik.txt
+if errorlevel 1 (
+  echo Gagal memasang paket Python. Periksa koneksi internet, lalu coba lagi.
+  exit /b 1
+)
+exit /b 0
