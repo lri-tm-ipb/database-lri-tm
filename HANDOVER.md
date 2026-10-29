@@ -1,7 +1,7 @@
 # Handover: data peneliti tiap pusat → Scopus → Supabase
 
 Diperbarui 26 Oktober 2026 oleh sesi Claude Code di laptop ini. Tugas 0–3 selesai
-(dashboard topik sudah di-push, 27 topik sudah di Supabase). Tugas 4 tinggal konfirmasi
+(proyek topik sudah di-push, 27 topik sudah di Supabase). Tugas 4 tinggal konfirmasi
 empat ID ke pusat. Tugas 5 selesai: dashboard live di https://dasbor-lri-tm.netlify.app;
 tinggal ditempel di situs LRI. Tugas 7 (Google Sheet peneliti) selesai dan sudah dipakai:
 kiriman pertama 26 Oktober, 52 baris sesuai. Tugas 8 (Rekap Input LRI-TM ke dashboard)
@@ -121,13 +121,6 @@ Selesai di `lri-tm-topik` (8 commit, **sudah di-push** 22 Oktober, `238fc50..1ac
 3. Model dilatih ulang: **27 topik dari 773 publikasi** (2023–2027), setelan
    `n_neighbors=8`, `min_topic_size=8`, `eom`. Nama 27 topik disetujui Haidar. Tabel
    model sebelumnya diarsipkan di `output/arsip/`.
-4. JSON dashboard dan `site/` diperbarui (773 publikasi, 27 topik, 49 peneliti), dicek di
-   browser lewat server lokal (`.claude/launch.json` di proyek ini, konfigurasi
-   `dashboard-topik-site`). Kotak angka peneliti kini berlabel "Peneliti dengan Profil
-   Scopus" dan keterangan cakupan menyebut jumlahnya (dihitung dari data).
-   - Alamat asli dashboard topik: https://datapeneliti.netlify.app (situs Netlify
-     `datapeneliti`, branch master). Sudah menampilkan data 22 Oktober (773 publikasi).
-     Alamat `lri-tm-topik.netlify.app` di README proyek topik hanya contoh.
 
 Selesai di proyek ini (tahap 5):
 
@@ -135,8 +128,8 @@ Selesai di proyek ini (tahap 5):
   Haidar): `private.simpan_topik(model, data)` untuk `pengambil_scopus`.
 - `skrip/impor_topik.py` (butuh `pyarrow`, sudah di `requirements.txt`).
 - Diimpor sebagai model `bertopic_lri_tm_scopus_2026_10`: 27 topik, 773 publikasi, 0 EID
-  tidak dikenal, 0 publikasi bertopik ganda. Jumlah per topik sama persis dengan JSON
-  dashboard. Model lama `bertopic_lri_tm_scopus` (20 topik, 260 tautan) **dibiarkan
+  tidak dikenal, 0 publikasi bertopik ganda. Jumlah per topik sama persis dengan hasil
+  proyek topik. Model lama `bertopic_lri_tm_scopus` (20 topik, 260 tautan) **dibiarkan
   sebagai arsip** (22 Oktober): dashboard memakai model yang paling akhir diimpor, jadi
   model lama tidak tampil. Kalau ingin dihapus, Haidar menjalankan di SQL Editor:
   `delete from public.topik where model = 'bertopic_lri_tm_scopus';` (tautannya ikut
@@ -146,7 +139,7 @@ Selesai di proyek ini (tahap 5):
 
 **Alur bulanan sekarang** (sejak 27 Oktober sekali klik: `skrip/3-perbarui-bulanan.bat`):
 `ambil_scopus.py` → `07_perbarui_otomatis.py scopus` di proyek topik (isi
-`perbarui_data.bat`) → `impor_topik.py`. `terbitkan_data.bat` tidak perlu (lihat Tugas 9).
+`perbarui_data.bat`) → `impor_topik.py`.
 
 ### 4. Temuan data untuk dicek bersama pusat
 
@@ -359,14 +352,10 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   dialihkan, id repositori sama 1391713723). Dicek 27 Oktober lewat GitHub CLI: secret
   `SCOPUS_API_KEY` dan `OPENALEX_API_KEY` ikut pindah, Actions aktif; `origin` di
   `D:\Users\Downloads\lri-tm-topik` diganti ke alamat baru (`master` = `1ac361a`, sama
-  dengan GitHub). Workflow "Perbarui data dashboard" (tanggal 1 pukul 19.00 UTC) sudah
-  gagal sejak 29 September: Scopus menolak server GitHub (403) karena tidak ada
-  `SCOPUS_INSTTOKEN`. Tidak memengaruhi database (topik diperbarui jadwal di laptop).
-  GitHub CLI 2.103.3 terpasang di laptop ini (winget, atas izin Haidar); sudah logout
-  (27 Oktober). Mematikan workflow itu lewat `gh workflow disable` ditolak pengaman Claude
-  Code (dianggap melewati CI); Haidar mematikannya sendiri di GitHub (Actions → "Perbarui
-  data dashboard" → ⋯ → Disable workflow), 27 Oktober. Kalau dashboard topik dipakai lagi,
-  aktifkan di tempat yang sama dan isi secret `SCOPUS_INSTTOKEN` dari Perpustakaan IPB.
+  dengan GitHub). Workflow GitHub Actions di repositori itu (gagal sejak 29 September
+  karena Scopus menolak server GitHub) dimatikan Haidar 27 Oktober dan tidak dipakai lagi;
+  topik diperbarui lewat pembaruan bulanan di laptop. GitHub CLI 2.103.3 terpasang di
+  laptop ini (winget, atas izin Haidar); sudah logout (27 Oktober).
 - **Akses Google** (dicek 27 Oktober): sheet "Peneliti LRI-TM", sheet "Rekap Input LRI-TM",
   dan proyek Apps Script "Pengirim rekap LRI-TM" (id
   `13sQ34AeBXxXM0G9jN7WdIe4INeaS0r2qY8RvJLVSbOWVeYyf2HRd5Mte`) milik Gmail Haidar, dan
@@ -415,12 +404,11 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   akun dan akses, proses otomatis dan pemindahan pemicu, rutinitas bulanan, daftar
   peneliti, kegiatan dan indikator, tabel masalah umum, keamanan dan cara membuat token
   baru, serta tautan penting. Perbarui kalau kepemilikan atau alur berubah.
-- **Keputusan Haidar (27 Oktober):** dashboard topik (https://datapeneliti.netlify.app)
-  tidak diserahkan ke staf LRI dan sudah dihapus dari panduan admin. Proyek `lri-tm-topik`
-  tetap dipakai untuk bagian "Topik riset" di dashboard LRI: tiap bulan cukup
-  `perbarui_data.bat` (menulis `data/processed/publikasi_scopus_topik.parquet`), lalu
-  `impor_topik.py`. `terbitkan_data.bat` (git push ke situs `datapeneliti`) tidak perlu.
-  Dashboard LRI tidak menautkan ke dashboard topik.
+- **Keputusan Haidar (27 dan 29 Oktober):** dari proyek `lri-tm-topik` hanya hasil
+  topiknya yang dipakai, untuk bagian "Topik riset" di dashboard LRI: tiap bulan
+  `07_perbarui_otomatis.py scopus` menulis `data/processed/publikasi_scopus_topik.parquet`,
+  lalu `impor_topik.py` (keduanya lewat `3-perbarui-bulanan.bat`). Tampilan dashboard
+  milik proyek itu tidak dipakai sama sekali dan tidak dicantumkan di proyek ini.
 - **GitHub** (27 Oktober): Haidar sudah mengundang admin LRI ke organisasi `lri-tm-ipb`.
 - **Supabase** (27 Oktober): organisasi "LRI-TM Database" kini punya tiga Owner, semuanya
   dengan akses ke proyek: `lri_tech@apps.ipb.ac.id`, `mhd-haidarabd@apps.ipb.ac.id`, dan

@@ -30,9 +30,11 @@ Status terkini dan tugas yang sedang berjalan:
 Repositori: https://github.com/lri-tm-ipb/database-lri-tm (privat, organisasi GitHub
 `lri-tm-ipb` milik LRI). Commit atau push hanya atas permintaan Haidar.
 
-Proyek terkait: `D:\Users\Downloads\lri-tm-topik`, proyek pemodelan topik BERTopic dan
-dashboard topik di Netlify milik Haidar. Proyek itu punya `CLAUDE.md` sendiri. Baca
-seperlunya, dan jangan diubah tanpa permintaan Haidar.
+Proyek terkait: `D:\Users\Downloads\lri-tm-topik`, proyek pemodelan topik BERTopic. Dari
+proyek itu hanya hasil topiknya yang dipakai (langkah 2 pembaruan bulanan, lalu
+`impor_topik.py`); tampilan dashboard miliknya tidak dipakai, jadi jangan dicantumkan di
+dokumen proyek ini. Proyek itu punya `CLAUDE.md` sendiri. Baca seperlunya, dan jangan
+diubah tanpa permintaan Haidar.
 
 ## Supabase
 

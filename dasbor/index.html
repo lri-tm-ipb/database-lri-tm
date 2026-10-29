@@ -7,7 +7,7 @@
 <title>Dashboard Riset LRI Teknologi Maju</title>
 <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
 <style>
-  /* Token warna sama dengan dashboard topik (lri-tm-topik), dari skill dataviz. */
+  /* Token warna dari skill dataviz. */
   :root {
     color-scheme: light;
     --page:           #f9f9f7;
@@ -351,7 +351,7 @@ function tundaKetik(fn, jeda = 350) {
 }
 
 // Halaman ini bisa ditempel di situs LRI lewat iframe. Tingginya dikirim ke
-// halaman induk, sama seperti dashboard topik.
+// halaman induk.
 function kirimTinggi() {
   parent.postMessage({ jenis: 'tinggi-dashboard-lri', tinggi: document.documentElement.scrollHeight }, '*');
 }

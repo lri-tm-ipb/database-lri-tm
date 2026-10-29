@@ -47,7 +47,6 @@ E. Sheet Rekap Input LRI-TM → Rekap.gs (proyek Apps Script admin, tiap malam) 
 | Untuk | Tautan |
 |---|---|
 | Dashboard publik | https://dasbor-lri-tm.netlify.app |
-| Dashboard topik (tidak diserahkan ke staf LRI) | https://datapeneliti.netlify.app |
 | Form kegiatan (bagikan ke staf) | https://docs.google.com/forms/d/1pyCPC8B7UIvbucv94WuqHnKJ37Uj4_Z38jMfkTi1xL8/viewform |
 | Form kegiatan (edit) | https://docs.google.com/forms/d/1pyCPC8B7UIvbucv94WuqHnKJ37Uj4_Z38jMfkTi1xL8/edit |
 | Google Sheet peneliti (bagian D, khusus admin) | https://docs.google.com/spreadsheets/d/1kgNG8nqHS1rwCR-RO_ecIEsbZoTCVsFAO3bY7zGAuMk/edit |
@@ -490,8 +489,7 @@ bisa dijalankan `anon` dan `authenticated`. Itu memang disengaja.
 
 ### Melihat dan memasang halaman
 
-- **Alamat publik:** https://dasbor-lri-tm.netlify.app (situs Netlify `dasbor-lri-tm`,
-  terpisah dari dashboard topik di https://datapeneliti.netlify.app).
+- **Alamat publik:** https://dasbor-lri-tm.netlify.app (situs Netlify `dasbor-lri-tm`).
 - Lihat di komputer: `python -m http.server 8766 --directory dasbor`, lalu buka
   `http://localhost:8766`. Datanya tetap data asli dari Supabase.
 - `dasbor/_headers` hanya mengizinkan halaman ditempel (iframe) di `lri.ipb.ac.id` dan

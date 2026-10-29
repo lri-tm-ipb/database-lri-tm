@@ -1,5 +1,5 @@
 # Pengaturan header Netlify untuk dashboard riset LRI-TM.
-# Halaman hanya boleh ditempel (iframe) di situs IPB, sama seperti dashboard topik.
+# Halaman hanya boleh ditempel (iframe) di situs IPB.
 /*
   Content-Security-Policy: frame-ancestors 'self' https://lri.ipb.ac.id https://*.ipb.ac.id
   X-Content-Type-Options: nosniff
