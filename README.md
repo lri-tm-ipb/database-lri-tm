@@ -62,7 +62,7 @@ E. Sheet Rekap Input LRI-TM → Rekap.gs (proyek Apps Script admin, tiap malam) 
 | Netlify: pengaturan dashboard | https://app.netlify.com/projects/dasbor-lri-tm |
 | Kunci dan kuota Scopus API | https://dev.elsevier.com |
 | Kebijakan tampilan data Scopus | https://dev.elsevier.com/ir_cris_vivo.html |
-| Proyek pelatihan model topik (GitHub, privat; hanya untuk melatih ulang) | https://github.com/lri-tm-ipb/lri-tm-topik |
+| Arsip proyek topik lama (GitHub, privat; tidak dipakai lagi) | https://github.com/lri-tm-ipb/lri-tm-topik |
 
 ## Isi paket
 
@@ -88,6 +88,7 @@ E. Sheet Rekap Input LRI-TM → Rekap.gs (proyek Apps Script admin, tiap malam) 
 | `skrip/impor_peneliti.py` | Impor daftar peneliti dari Excel | Data 2026 sudah diimpor |
 | `skrip/ambil_scopus.py` | Mengambil data Scopus ke database | **Perlu dijalankan dari jaringan IPB (bagian B)** |
 | `skrip/perbarui_topik.py`, `topik/` | Menempelkan publikasi ke 27 topik riset dengan model BERTopic di folder `topik/`, lalu menyimpannya ke database | Sejak 29 Oktober 2026 menggantikan `impor_topik.py` dan proyek `lri-tm-topik` di pembaruan bulanan |
+| `skrip/latih_topik.py` | Melatih ulang model topik dari publikasi di database, menulis model baru dan tabel nama topik untuk pakar | Diuji 29 Oktober 2026: mereproduksi model 27 topik |
 | `skrip/1-uji-coba.bat`, `skrip/2-ambil-semua.bat` | Menjalankan `ambil_scopus.py` di Windows dengan klik dua kali | |
 | `skrip/3-perbarui-bulanan.bat` | Pembaruan bulanan sekali klik: ambil Scopus, lalu perbarui topik riset. Pertama kali, memasang Python dan paket di folder `.venv`. `/kering` = periksa tanpa menyimpan, `/otomatis` = tanpa jeda, log ke `skrip/log/` | Diuji 29 Oktober 2026 |
 | `skrip/4-pasang-jadwal-bulanan.bat` | Memasang jadwal Task Scheduler: `3-perbarui-bulanan.bat /otomatis` tiap tanggal 1 pukul 07.00, jalan begitu komputer menyala kalau terlewat, juga saat memakai baterai. `/hapus` = hapus jadwal | Dipasang di laptop Haidar 27 Oktober 2026; belum di komputer LRI |
@@ -365,9 +366,10 @@ Satu peneliti butuh sekitar 2 permintaan ditambah 1 permintaan per 25 publikasi,
 ### Topik riset (BERTopic)
 
 Topik riset dihitung di proyek ini oleh `skrip/perbarui_topik.py`, dengan model BERTopic
-yang dilatih di proyek `lri-tm-topik` lalu disalin ke folder `topik/`:
+di folder `topik/`:
 
 - `topik/bertopic_lri_tm_scopus_2026_10.pickle`: model 27 topik, dilatih 22 Oktober 2026
+  (di proyek `lri-tm-topik`, yang sekarang hanya arsip)
 - `topik/bertopic_lri_tm_scopus_2026_10.csv`: nomor, nama, dan kata kunci tiap topik
 
 Skrip membaca judul dan abstrak publikasi berpenulis LRI sejak 2023 lewat
@@ -391,13 +393,42 @@ memasangnya di folder `.venv` saat pertama kali. Menjalankan sendiri dari folder
   diunduh dan disimpan di komputer.
 - Menjalankan ulang aman: tautan yang sudah ada tidak digandakan, dan jumlah publikasi
   yang pindah topik dilaporkan.
-- **Melatih ulang model** (misalnya setahun sekali, dengan nama topik yang divalidasi
-  ulang) tetap dikerjakan di proyek `lri-tm-topik`. Salin model dan tabel validasinya ke
-  `topik/` dengan nama model baru: berkas `.pickle` dan `.csv` berkolom `topik_id`,
-  `nama_topik_disepakati`, `kata_kunci`. Ganti `MODEL_BAWAAN` di `perbarui_topik.py`, lalu
-  jalankan skrip itu. Nomor topik model baru berbeda arti, jadi model lama tetap tersimpan
-  terpisah; dashboard memakai model yang paling akhir disimpan. Kalau versi paket di proyek
-  itu berubah, samakan juga `requirements-topik.txt`.
+
+#### Melatih ulang model topik
+
+Model tidak perlu dilatih ulang tiap bulan: publikasi baru tetap masuk ke topik terdekat.
+Latih ulang kalau muncul bidang riset baru atau korpusnya sudah jauh lebih besar, misalnya
+setahun sekali. Hasilnya model baru dengan nomor topik yang artinya berbeda, jadi semua
+topik perlu diberi nama ulang bersama pakar. Dashboard tidak berubah sampai langkah 3.
+
+1. Latih model baru (beberapa menit). Nama model bebas, asal belum dipakai:
+   ```bat
+   .venv\Scripts\python.exe skrip\latih_topik.py --model bertopic_lri_tm_scopus_2027_10
+   ```
+   Hasilnya `topik/<model>.pickle` dan `topik/<model>.csv`. Tabel berisi jumlah publikasi,
+   kata kunci, dan contoh judul tiap topik, serta kolom `mirip_topik_lama`: topik model
+   sekarang yang paling banyak berbagi publikasi dengannya, misalnya
+   `Produksi Biodiesel & Rekayasa Katalis (85%)`.
+2. Isi kolom `nama_topik_disepakati` untuk setiap topik. Kalau memakai Excel, simpan lagi
+   sebagai CSV UTF-8 dengan pemisah titik koma. Kalau `mirip_topik_lama` mendekati 100%, nama lama biasanya
+   bisa dipakai lagi.
+3. Uji lalu simpan, kemudian ganti `MODEL_BAWAAN` di `skrip/perbarui_topik.py` dengan nama
+   model baru supaya pembaruan bulanan ikut memakainya:
+   ```bat
+   .venv\Scripts\python.exe skrip\perbarui_topik.py --model bertopic_lri_tm_scopus_2027_10 --kering
+   .venv\Scripts\python.exe skrip\perbarui_topik.py --model bertopic_lri_tm_scopus_2027_10
+   ```
+   Dashboard memakai model yang paling akhir disimpan. Model lama tetap ada di database
+   dan di folder `topik/`.
+4. Commit kedua berkas model baru dan perubahan `MODEL_BAWAAN`.
+
+Setelannya sama dengan pelatihan Oktober 2026 (`--n-neighbors 8 --min-topic-size 8
+--metode eom`), dipilih dari 32 kombinasi untuk 773 publikasi: 27 topik, topik terbesar
+8,7%, terkecil 11 publikasi, dan outlier awal paling sedikit. Kalau topiknya terlalu kasar
+atau terpecah kecil-kecil, coba setelan lain dengan nama model percobaan, lalu hapus
+berkas percobaan yang tidak dipakai. Diuji 29 Oktober 2026: dengan data dan setelan yang
+sama, skrip ini menghasilkan ulang 27 topik yang sama persis (773 dari 773 publikasi, kata
+kunci sama).
 
 ### Memasang pembaruan bulanan di komputer baru
 
@@ -796,8 +827,8 @@ Peneliti dan Scopus:
 - Publikasi diambil berdasarkan ID Scopus, termasuk profil tambahan. Peneliti tanpa ID
   belum ikut.
 - Topik riset memakai model yang dilatih Oktober 2026. Bidang riset baru di luar 27 topik
-  itu baru muncul sebagai topik setelah model dilatih ulang di proyek `lri-tm-topik`;
-  sementara itu publikasinya masuk ke topik terdekat.
+  itu baru muncul sebagai topik setelah model dilatih ulang (`latih_topik.py`) dan
+  topiknya diberi nama; sementara itu publikasinya masuk ke topik terdekat.
 - Semua publikasi di profil ikut terambil, termasuk yang terbit sebelum bergabung dengan
   LRI. Afiliasi penulis belum disimpan, jadi publikasi belum bisa dipilah menurut afiliasi
   IPB; pemilahan menurut tahun bisa lewat kolom `tahun` atau `--tahun-mulai`.
@@ -837,7 +868,7 @@ node uji_apps_script.mjs     # 19 uji: Code.gs → Edge Function → database, s
 node uji_sheet_peneliti.mjs  # 10 uji: Peneliti.gs → terima-peneliti → database
 node uji_rekap.mjs           # 7 uji: Rekap.gs → terima-rekap → database
 pip install -r ../skrip/requirements.txt
-python uji_skrip.py       # 21 uji: impor_peneliti.py, ambil_scopus.py, perbarui_topik.py (model tiruan)
+python uji_skrip.py       # 25 uji: impor_peneliti.py, ambil_scopus.py, perbarui_topik.py, latih_topik.py (model tiruan)
 ```
 
 `uji_apps_script.mjs`, `uji_sheet_peneliti.mjs`, dan `uji_rekap.mjs` menjalankan `Code.gs`,

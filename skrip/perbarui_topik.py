@@ -3,7 +3,8 @@
 Menempelkan publikasi ke topik riset dan menyimpannya ke database Supabase.
 
 Bahan di folder topik/ (ikut repositori):
-  <model>.pickle   model BERTopic tersimpan, dilatih di proyek lri-tm-topik
+  <model>.pickle   model BERTopic tersimpan (dibuat latih_topik.py; model Oktober 2026 dari
+                   proyek lri-tm-topik)
   <model>.csv      nomor, nama, dan kata kunci tiap topik (kolom topik_id;nama_topik_disepakati;kata_kunci)
 
 Langkahnya:
@@ -19,8 +20,8 @@ Langkahnya:
 Paket BERTopic dipasang dari requirements-topik.txt, dengan versi yang sama persis dengan
 proyek lri-tm-topik. Pertama kali dijalankan, model bahasa (sekitar 460 MB) diunduh.
 
-Kalau model dilatih ulang di proyek lri-tm-topik, salin model dan tabel topiknya ke
-folder topik/ dengan nama model baru, lalu ganti MODEL_BAWAAN (atau pakai --model).
+Model baru dibuat latih_topik.py. Setelah nama topiknya diisi, jalankan skrip ini dengan
+--model <model baru>, lalu ganti MODEL_BAWAAN supaya pembaruan bulanan ikut memakainya.
 
 Contoh:
   python perbarui_topik.py --kering    # tempelkan topik tanpa menyimpan
@@ -29,6 +30,7 @@ Contoh:
 import argparse
 import csv
 import json
+import logging
 import os
 import re
 import sys
@@ -40,6 +42,10 @@ from ambil_scopus import muat_env
 MODEL_BAWAAN = 'bertopic_lri_tm_scopus_2026_10'   # model 27 topik, dilatih 22 Oktober 2026
 FOLDER_TOPIK = Path(__file__).resolve().parent.parent / 'topik'
 TAHUN_MULAI = 2023   # LRI-TM berdiri; model dilatih dengan publikasi sejak tahun ini
+
+# Model embedding multibahasa (Indonesia + Inggris) semua model topik. Namanya ikut tersimpan
+# di model; di sini untuk melatih model baru dan memeriksa apakah sudah ada di komputer.
+NAMA_EMBEDDING = 'paraphrase-multilingual-MiniLM-L12-v2'
 
 # Disamakan dengan proyek topik (src/03_bersihkan_data.py dan src/02_tarik_publikasi_scopus.py),
 # supaya teks yang ditempelkan sama dengan teks saat model dilatih.
@@ -84,14 +90,35 @@ def jenis_riset(jenis_dokumen):
     return '-'.join((jenis_dokumen or '').lower().split()) not in JENIS_DIKECUALIKAN
 
 
-def muat_model(path):
-    """Muat model BERTopic, lalu pasang kembali model embedding-nya (tidak ikut tersimpan)."""
+def baca_publikasi(url_db, tahun_mulai):
+    """(scopus_eid, judul, abstrak, jenis_dokumen, tahun) publikasi berpenulis LRI, urut EID."""
+    import psycopg
+    with psycopg.connect(url_db, autocommit=True, prepare_threshold=None) as conn:
+        return conn.execute('select scopus_eid, judul, abstrak, jenis_dokumen, tahun '
+                            'from private.daftar_publikasi_topik(%s::smallint)', (tahun_mulai,)).fetchall()
+
+
+def senyapkan():
+    """Dipanggil sebelum mengimpor BERTopic."""
     os.environ.setdefault('HF_HUB_DISABLE_SYMLINKS_WARNING', '1')
     os.environ.setdefault('HF_HUB_VERBOSITY', 'error')   # tanpa peringatan HF_TOKEN; tidak dibutuhkan
     os.environ.setdefault('TQDM_DISABLE', '1')           # bilah kemajuan mengotori file log
+    # Model bahasa yang sudah tersimpan di komputer dipakai tanpa menghubungi Hugging Face,
+    # supaya gangguan di server itu tidak menggagalkan pembaruan.
+    cache = os.environ.get('HF_HUB_CACHE') or os.path.join(
+        os.environ.get('HF_HOME') or os.path.join(os.path.expanduser('~'), '.cache', 'huggingface'), 'hub')
+    if any(Path(cache, f'models--sentence-transformers--{NAMA_EMBEDDING}', 'snapshots').glob('*/*')):
+        os.environ.setdefault('HF_HUB_OFFLINE', '1')
+
+
+def muat_model(path):
+    """Muat model BERTopic, lalu pasang kembali model embedding-nya (tidak ikut tersimpan)."""
+    senyapkan()
     from bertopic import BERTopic
     from bertopic.backend._utils import select_backend
 
+    # Versi paket dikunci di requirements-topik.txt, jadi peringatan pickle BERTopic tidak perlu
+    logging.getLogger('BERTopic').setLevel(logging.ERROR)
     model = BERTopic.load(str(path))
     model.verbose = False
     if isinstance(model.embedding_model, str):
@@ -160,13 +187,8 @@ def main(argv=None):
 
     import psycopg
 
-    def hubungkan():
-        return psycopg.connect(url_db, autocommit=True, prepare_threshold=None)
-
     try:
-        with hubungkan() as conn:
-            baris = conn.execute('select scopus_eid, judul, abstrak, jenis_dokumen '
-                                 'from private.daftar_publikasi_topik(%s::smallint)', (args.tahun_mulai,)).fetchall()
+        baris = baca_publikasi(url_db, args.tahun_mulai)
     except psycopg.OperationalError as err:
         print(f'Tidak bisa terhubung ke database Supabase: {str(err).strip()}\n'
               'Periksa DATABASE_URL di file .env (petunjuknya sama dengan ambil_scopus.py).', file=sys.stderr)
@@ -201,7 +223,7 @@ def main(argv=None):
 
     data = {'topik': topik, 'publikasi': [{'scopus_eid': b[0], 'nomor': n} for b, n in zip(riset, hasil)]}
     try:
-        with hubungkan() as conn:
+        with psycopg.connect(url_db, autocommit=True, prepare_threshold=None) as conn:
             simpan = conn.execute('select private.simpan_topik(%s, %s::jsonb)',
                                   (args.model, json.dumps(data))).fetchone()[0]
     except psycopg.OperationalError as err:

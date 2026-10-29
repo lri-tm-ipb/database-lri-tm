@@ -22,6 +22,7 @@ Status terkini dan tugas yang sedang berjalan:
 | `skrip/ambil_scopus.py` | Mengambil metrik dan publikasi Scopus, menyimpan lewat fungsi database |
 | `skrip/impor_peneliti.py` | Impor daftar peneliti dari Excel |
 | `skrip/perbarui_topik.py` | Menempelkan publikasi 2023+ ke topik riset dengan model di `topik/`, lalu `simpan_topik`. Paket BERTopic dari `skrip/requirements-topik.txt` (versi dikunci) di `.venv` proyek |
+| `skrip/latih_topik.py` | Melatih ulang model topik dari database ke `topik/<model baru>`, dengan tabel nama untuk pakar (kolom `mirip_topik_lama`) |
 | `topik/` | Model BERTopic tersimpan (`<model>.pickle`, binary) dan tabel topiknya (`<model>.csv`: `topik_id;nama_topik_disepakati;kata_kunci`) |
 | `skrip/*.bat`, `skrip/BACA-SAYA.txt` | Klik dua kali untuk staf: `1-uji-coba`, `2-ambil-semua` (Scopus), `3-perbarui-bulanan` (Scopus lalu topik, dengan Python `.venv`; `/kering`, `/otomatis`), `4-pasang-jadwal-bulanan` (Task Scheduler). File `.bat` wajib CRLF |
 | `skrip/.env` | Rahasia: koneksi database dan kunci API. Jangan dibaca atau ditampilkan |
@@ -31,12 +32,11 @@ Status terkini dan tugas yang sedang berjalan:
 Repositori: https://github.com/lri-tm-ipb/database-lri-tm (privat, organisasi GitHub
 `lri-tm-ipb` milik LRI). Commit atau push hanya atas permintaan Haidar.
 
-Proyek terkait: `D:\Users\Downloads\lri-tm-topik` (https://github.com/lri-tm-ipb/lri-tm-topik),
-tempat model BERTopic dilatih. Sejak 29 Oktober 2026 pembaruan bulanan tidak memakainya:
-model dan tabel topiknya disalin ke `topik/` dan dipakai `perbarui_topik.py`. Proyek itu
-hanya dibutuhkan untuk melatih ulang model; tampilan dashboard miliknya tidak dipakai, jadi
-jangan dicantumkan di dokumen proyek ini. Proyek itu punya `CLAUDE.md` sendiri. Baca
-seperlunya, dan jangan diubah tanpa permintaan Haidar.
+Proyek lama: `D:\Users\Downloads\lri-tm-topik` (https://github.com/lri-tm-ipb/lri-tm-topik),
+tempat model Oktober 2026 dilatih. Sejak 29 Oktober 2026 tidak dipakai lagi: pembaruan
+bulanan (`perbarui_topik.py`) dan pelatihan ulang (`latih_topik.py`) ada di proyek ini.
+Tampilan dashboard miliknya juga tidak dipakai, jadi jangan dicantumkan di dokumen proyek
+ini. Jangan diubah tanpa permintaan Haidar.
 
 ## Supabase
 
@@ -174,11 +174,12 @@ python skrip/ambil_scopus.py --tahun-mulai 2023
 python skrip/impor_peneliti.py file.xlsx --periode 2027 --sql impor.sql   # SQL untuk SQL Editor
 .venv/Scripts/python.exe skrip/perbarui_topik.py --kering   # tempelkan topik tanpa menyimpan
 .venv/Scripts/python.exe skrip/perbarui_topik.py            # simpan topik (model bawaan: MODEL_BAWAAN di skrip)
+.venv/Scripts/python.exe skrip/latih_topik.py --model <nama baru>   # latih ulang; nama topik lalu diisi pakar
 
 python -m http.server 8766 --directory dasbor   # lihat dashboard di http://localhost:8766
 
 cd tests && npm install && npm run uji       # 82 uji SQL + 19 Apps Script + 10 Sheet + 7 Rekap (Node 22+)
-cd tests && python uji_skrip.py              # 21 uji skrip Python (topik dengan model tiruan)
+cd tests && python uji_skrip.py              # 25 uji skrip Python (topik dengan model tiruan)
 ```
 
 Node.js 24 LTS terpasang di `C:\Program Files\nodejs` (22 Oktober 2026). Di Git Bash

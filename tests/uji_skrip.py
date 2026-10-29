@@ -1,5 +1,5 @@
 """
-Uji impor_peneliti.py, ambil_scopus.py, dan perbarui_topik.py dengan database lokal (PGlite,
+Uji impor_peneliti.py, ambil_scopus.py, perbarui_topik.py, dan latih_topik.py dengan database lokal (PGlite,
 migrasi asli) dan server Scopus tiruan. Tidak membutuhkan internet maupun kunci API.
 
 Jalankan dari folder tests:
@@ -32,6 +32,7 @@ DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(DIR.parent / 'skrip'))
 import ambil_scopus  # noqa: E402
 import impor_peneliti  # noqa: E402
+import latih_topik  # noqa: E402
 import perbarui_topik  # noqa: E402
 import psycopg  # noqa: E402
 
@@ -540,6 +541,108 @@ class UjiPerbaruiTopik(unittest.TestCase):
         f = perbarui_topik.jenis_riset
         self.assertTrue(f('Article') and f('Review') and f('Conference Paper') and f(None))
         self.assertFalse(f('Erratum') or f('Short Survey') or f('Conference Review') or f('Retracted'))
+
+
+class ModelLatihTiruan:
+    """Pengganti model BERTopic hasil latih_topik.latih()."""
+    def get_topic(self, nomor):
+        return [(f'kata{nomor}{i}', 0.1) for i in range(12)]
+
+    def get_representative_docs(self, nomor):
+        if nomor == 1:
+            raise KeyError(nomor)   # contoh judul diambil dari publikasi terbaru
+        return ['Judul wakil. Abstrak wakil']
+
+
+class UjiLatihTopik(unittest.TestCase):
+    """latih_topik.py melatih model baru tanpa menyentuh model yang dipakai, dengan tabel nama untuk pakar."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = DIR / '_folder_latih_uji'
+        cls.folder.mkdir(exist_ok=True)
+        (cls.folder / 'lama.pickle').write_bytes(b'model lama tiruan')
+        with open(cls.folder / 'lama.csv', 'w', encoding='utf-8-sig', newline='') as f:
+            f.write('topik_id;nama_topik_disepakati;kata_kunci\n0;Bioenergi;a\n1;Primata;b\n')
+        pen = sql("""insert into public.peneliti (nama, nama_tanpa_gelar)
+                     values ('Peneliti Latih, M.Si', 'Peneliti Latih') returning id""")[0][0]
+        # Tahun 2040-an supaya terpisah dari publikasi uji lain
+        for eid, judul, jenis, tahun in [('2-s2.0-LT1', 'Biodiesel CO<sub>2</sub>', 'Article', 2040),
+                                         ('2-s2.0-LT2', 'Biogas', 'Article', 2041),
+                                         ('2-s2.0-LT3', 'Primata hutan', 'Article', 2040),
+                                         ('2-s2.0-LT4', 'Primata kota', 'Review', 2042),
+                                         ('2-s2.0-LT5', 'Primata desa', 'Article', 2040),
+                                         ('2-s2.0-LT6', 'Ralat', 'Erratum', 2040)]:
+            pid = sql("""insert into public.publikasi (scopus_eid, judul, abstrak, jenis_dokumen, tahun)
+                         values (%s, %s, null, %s, %s) returning id""", (eid, judul, jenis, tahun))[0][0]
+            sql('insert into public.penulis_publikasi values (%s, %s)', (pid, pen))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.folder, ignore_errors=True)
+        # Uji perbarui_topik membaca publikasi sejak 2030, jadi data uji ini dibuang lagi
+        sql("""delete from public.penulis_publikasi where publikasi_id in
+               (select id from public.publikasi where scopus_eid like %s)""", ('2-s2.0-LT%',))
+        sql('delete from public.publikasi where scopus_eid like %s', ('2-s2.0-LT%',))
+
+    def jalankan(self, *argv):
+        self.teks_latih = None
+
+        def latih(teks, n_neighbors, min_topic_size, metode):
+            self.teks_latih = list(teks)
+            # Publikasi Biodiesel dan Biogas jadi topik 0, ketiga Primata topik 1
+            return ModelLatihTiruan(), [1 if 'Primata' in x else 0 for x in teks], 2
+
+        keluar, galat = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, {'DATABASE_URL': URL_DB}), \
+                mock.patch.object(latih_topik, 'latih', latih), \
+                mock.patch.object(latih_topik, 'simpan_model', lambda model, path: path.write_bytes(b'baru')), \
+                mock.patch.object(latih_topik, 'muat_model', lambda path: ModelTiruan()), \
+                redirect_stdout(keluar), redirect_stderr(galat):
+            kode = latih_topik.main(['--folder-topik', str(self.folder), '--model-lama', 'lama',
+                                     '--tahun-mulai', '2040', '--min-topic-size', '1', *argv])
+        return kode, keluar.getvalue() + galat.getvalue()
+
+    def baca_tabel(self, model):
+        with open(self.folder / f'{model}.csv', encoding='utf-8-sig', newline='') as f:
+            return list(csv.DictReader(f, delimiter=';'))
+
+    def test_1_latih_dan_tabel_untuk_pakar(self):
+        kode, keluaran = self.jalankan('--model', 'baru_2041')
+        self.assertEqual(kode, 0, keluaran)
+        self.assertIn('5 publikasi berpenulis LRI sejak 2040 (1 bukan artikel riset dilewati)', keluaran)
+        self.assertIn('Selesai: 2 topik dari 5 publikasi. Terbesar 3 (60.0%), terkecil 2.', keluaran)
+        self.assertEqual(self.teks_latih, ['Biodiesel CO2', 'Biogas', 'Primata hutan', 'Primata kota', 'Primata desa'])
+        self.assertEqual((self.folder / 'baru_2041.pickle').read_bytes(), b'baru')
+        tabel = self.baca_tabel('baru_2041')
+        self.assertEqual([b['topik_id'] for b in tabel], ['1', '0'])   # terbesar lebih dulu
+        self.assertEqual(tabel[0]['jumlah_publikasi'], '3')
+        self.assertEqual(tabel[0]['kata_kunci'], ', '.join(f'kata1{i}' for i in range(10)))
+        self.assertEqual(tabel[0]['contoh_judul'], 'Primata kota || Primata hutan || Primata desa')
+        self.assertEqual(tabel[0]['mirip_topik_lama'], 'Primata (100%)')
+        self.assertEqual(tabel[1]['contoh_judul'], 'Judul wakil')
+        self.assertEqual(tabel[1]['mirip_topik_lama'], 'Bioenergi (100%)')
+        self.assertEqual({b['nama_topik_disepakati'] for b in tabel}, {''})
+        # Nama masih kosong: perbarui_topik.py menolak model ini, dashboard tidak berubah
+        with self.assertRaises(perbarui_topik.DataTidakLengkap):
+            perbarui_topik.baca_topik(self.folder / 'baru_2041.csv')
+
+    def test_2_model_yang_sudah_ada_tidak_ditimpa(self):
+        kode, keluaran = self.jalankan('--model', 'lama')
+        self.assertEqual(kode, 2)
+        self.assertIn('Model lama sudah ada', keluaran)
+        self.assertEqual((self.folder / 'lama.pickle').read_bytes(), b'model lama tiruan')
+
+    def test_3_nama_model_tidak_valid(self):
+        kode, keluaran = self.jalankan('--model', 'model baru')
+        self.assertEqual(kode, 2)
+        self.assertIn('hanya boleh huruf, angka, dan garis bawah', keluaran)
+
+    def test_4_tanpa_model_pembanding(self):
+        kode, keluaran = self.jalankan('--model', 'baru_tanpa_banding', '--model-lama', 'tidak_ada')
+        self.assertEqual(kode, 0, keluaran)
+        self.assertIn('Model pembanding tidak_ada tidak lengkap', keluaran)
+        self.assertEqual({b['mirip_topik_lama'] for b in self.baca_tabel('baru_tanpa_banding')}, {''})
 
 
 if __name__ == '__main__':

@@ -1,4 +1,4 @@
-# Paket untuk perbarui_topik.py (BERTopic), ditambah paket skrip lain.
+# Paket untuk perbarui_topik.py dan latih_topik.py (BERTopic), ditambah paket skrip lain.
 # Versinya sama persis dengan proyek lri-tm-topik tempat model dilatih: model tersimpan
 # bisa gagal dimuat, atau topiknya bergeser, kalau versinya berbeda. Ganti hanya
 # bersama model baru. Untuk Python 3.12.
@@ -36,6 +36,7 @@ plotly==7.1.0
 pyarrow==25.0.1
 Pygments==2.21.0
 pynndescent==0.6.0
+PySastrawi==1.2.1
 python-dateutil==2.9.0.post0
 PyYAML==6.0.3
 regex==2026.9.10

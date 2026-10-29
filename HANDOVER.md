@@ -435,6 +435,27 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
     peneliti baru di Sheet langsung ikut bertopik (tidak perlu `tambah_peneliti.bat`).
   - Tugas Task Scheduler milik proyek topik di laptop Haidar (tanggal 1 pukul 02.00 dan
     03.00) tidak dibutuhkan lagi; Haidar bisa menghapusnya sendiri.
+  - Di-commit sebagai `172f7cb` (29 Oktober, belum di-push).
+- **Pelatihan ulang dipindah** (29 Oktober, permintaan Haidar: "folder lri-tm-topik sudah
+  tidak dipakai lagi"): `skrip/latih_topik.py` = `04_modeling_topik.py` (setelan Scopus
+  sama: n_neighbors 8, min_topic_size 8, eom, random_state 42, stopword Sastrawi + Inggris,
+  ngram 1–2, min_df 2, reduce_outliers c-TF-IDF + update_topics, model disimpan tanpa bobot
+  embedding) + tabel validasi seperti `05_siapkan_tabel_validasi.py`, tanpa nama peneliti;
+  kolom `mirip_topik_lama` (topik model sekarang yang paling banyak berbagi publikasi)
+  menggantikan lembar perbandingan. Model baru ditulis dengan nama baru, berkas yang sudah
+  ada tidak ditimpa, dan `perbarui_topik.py` menolaknya selama nama topik masih kosong.
+  PySastrawi 1.2.1 ditambahkan ke `requirements-topik.txt`.
+  - Diverifikasi: dengan teks dan urutan data pelatihan asli (parquet `c00be1b`) hasilnya
+    sama persis dengan model tersimpan (27 topik, 773/773 publikasi bernomor sama, kata
+    kunci 27/27 sama, outlier awal 25%). Dijalankan utuh dari database ke folder sementara:
+    27 topik, semuanya 100% sama dengan topik lama dan bernomor sama.
+  - `perbarui_topik.py` kini memakai model bahasa yang sudah tersimpan tanpa menghubungi
+    Hugging Face (`HF_HUB_OFFLINE` kalau cache ada), karena percobaan pertama gagal saat
+    server Hugging Face memutus koneksi.
+  - `lri-tm-topik` kini tidak dipakai sama sekali. Yang bisa dikerjakan Haidar: arsipkan
+    repositorinya di GitHub (Settings → Archive), hapus secret `SCOPUS_API_KEY` dan
+    `OPENALEX_API_KEY` di sana, hapus folder `D:\Users\Downloads\lri-tm-topik` dan dua
+    tugas Task Scheduler-nya.
 - **Tutorial setup laptop LRI** (29 Oktober, disederhanakan setelah penyatuan BERTopic
   menjadi 7 langkah): README bagian B "Memasang pembaruan bulanan di komputer baru" dan
   bagian "Memasang pembaruan bulanan di laptop LRI" di panduan admin (dengan diagram). Tiga
