@@ -386,6 +386,79 @@ python impor_topik.py
   baru (`--model ...`, dan ganti `MODEL_BAWAAN` di skrip), supaya model lama tidak
   tercampur.
 
+### Memasang pembaruan bulanan di komputer baru
+
+Untuk memindahkan pembaruan bulanan ke laptop admin LRI. Pakai laptop Windows yang sering
+menyala di jaringan IPB, dengan satu akun Windows yang dipakai sehari-hari (jadwal hanya
+berjalan saat akun itu login). Sediakan sekitar 5 GB ruang kosong dan internet.
+
+Siapkan dulu:
+- Akun GitHub yang sudah menerima undangan organisasi `lri-tm-ipb`.
+- Kunci API Elsevier milik admin (B1). Jangan memakai kunci orang lain, karena kunci ikut
+  akun pembuatnya.
+- `DATABASE_URL` (B3). Selama masa transisi, salin barisnya dari `skrip\.env` komputer
+  lama lewat flashdisk atau diketik langsung, jangan lewat chat atau email.
+
+Langkah, di Command Prompt:
+
+1. Pasang Python 3.12 dari https://www.python.org/downloads/ (centang **Add python.exe to
+   PATH**) dan Git dari https://git-scm.com. Berhasil kalau `py -3.12 --version` dan
+   `git --version` menampilkan versinya.
+2. Ambil kode. Saat pertama kali, jendela login GitHub muncul. Model topik ikut di
+   repositori `lri-tm-topik`.
+   ```bat
+   mkdir C:\LRI
+   cd /d C:\LRI
+   git clone https://github.com/lri-tm-ipb/database-lri-tm.git
+   git clone https://github.com/lri-tm-ipb/lri-tm-topik.git
+   ```
+3. Siapkan proyek topik. `requirements-lock.txt` menjaga versi paket sama dengan saat model
+   dilatih; dengan versi lain, model bisa gagal dimuat.
+   ```bat
+   cd /d C:\LRI\lri-tm-topik
+   py -3.12 -m venv .venv
+   .venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+   copy .env.example .env
+   notepad .env
+   ```
+   Isi `SCOPUS_API_KEY=` lalu simpan. Baris lain boleh dibiarkan kosong.
+4. Isi pengaturan skrip database: `DATABASE_URL`, `SCOPUS_API_KEY` (kunci yang sama dengan
+   langkah 3), dan `FOLDER_TOPIK=C:\LRI\lri-tm-topik`.
+   ```bat
+   cd /d C:\LRI\database-lri-tm\skrip
+   copy .env.contoh .env
+   notepad .env
+   ```
+5. Dari jaringan IPB, uji tanpa menyimpan: `3-perbarui-bulanan.bat /kering`. Berhasil
+   kalau tertulis "SELESAI. Pemeriksaan berhasil". Mode ini melewati langkah topik.
+6. Jalankan sungguhan sekali: klik dua kali `3-perbarui-bulanan.bat`, jangan pada tanggal 1
+   supaya tidak bersamaan dengan komputer lama. Lari pertama lebih lama karena model
+   embedding (sekitar 500 MB) diunduh dan proyek topik menarik ulang data Scopus. Berhasil
+   kalau tertulis "SELESAI. Publikasi, metrik, dan topik di dashboard LRI sudah
+   terbarui" dan dashboard menampilkan data terbaru.
+
+Setelah langkah 6, komputer baru siap sebagai cadangan. Pindahkan jadwal setelah terbukti:
+
+7. Di komputer baru, klik dua kali `4-pasang-jadwal-bulanan.bat` dari akun Windows yang
+   dipakai sehari-hari. Di komputer lama, jalankan `4-pasang-jadwal-bulanan.bat /hapus`.
+   Hanya satu komputer yang terjadwal: dua komputer yang berjalan bersamaan membuang kuota
+   dan bisa saling tunggu di database. Berhasil kalau di Task Scheduler tugas "Pembaruan
+   Bulanan Database LRI" berstatus Ready, jadwal berikutnya tanggal 1 pukul 07.00.
+8. Saat serah terima akhir, buat kata sandi baru (B2), ganti kata sandinya di
+   `DATABASE_URL` komputer baru, lalu ulangi langkah 5. Komputer lama otomatis tidak bisa
+   menulis ke database lagi; hapus `skrip\.env` di sana.
+
+Perubahan kode di GitHub diambil dengan `git pull` di `C:\LRI\database-lri-tm`.
+
+| Pesan | Penyebab | Solusi |
+|---|---|---|
+| `'py' is not recognized` | Python belum terpasang atau tidak masuk PATH | Pasang ulang Python dan centang **Add python.exe to PATH** |
+| `Repository not found` saat clone | Akun GitHub belum anggota `lri-tm-ipb` | Terima undangan di https://github.com/orgs/lri-tm-ipb/invitation |
+| `Proyek topik tidak ditemukan` | `FOLDER_TOPIK` salah atau `.venv` belum dibuat | Periksa langkah 3 dan baris `FOLDER_TOPIK` |
+| `password authentication failed` | Kata sandi di `DATABASE_URL` salah atau sudah diganti | Salin ulang, atau buat kata sandi baru (B2) |
+
+Pesan lain ada di "Kalau ada masalah (skrip Scopus)" di bawah.
+
 ### Mengubah daftar peneliti
 
 | Kebutuhan | Caranya |

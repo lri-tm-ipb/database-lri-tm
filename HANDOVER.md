@@ -409,6 +409,15 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   `07_perbarui_otomatis.py scopus` menulis `data/processed/publikasi_scopus_topik.parquet`,
   lalu `impor_topik.py` (keduanya lewat `3-perbarui-bulanan.bat`). Tampilan dashboard
   milik proyek itu tidak dipakai sama sekali dan tidak dicantumkan di proyek ini.
+- **Tutorial setup laptop LRI** (29 Oktober): README bagian B "Memasang pembaruan bulanan di
+  komputer baru" dan bagian "Memasang pembaruan bulanan di laptop LRI" di panduan admin
+  (dengan diagram). Tiga fase: laptop LRI disiapkan dan diuji dengan `DATABASE_URL`
+  salinan dari laptop Haidar dan kunci Scopus milik admin; jadwal dipindah
+  (`4-pasang-jadwal-bulanan.bat` di LRI, `/hapus` di laptop Haidar); kata sandi
+  `pengambil_scopus` dibuat ulang saat serah terima akhir. Keduanya aman berjalan
+  bergantian (upsert, `simpan_topik` tidak menghapus topik publikasi lain), tetapi hanya
+  satu yang terjadwal. `skrip/.env.contoh` ditambahkan karena sebelumnya tidak ada di
+  repositori.
 - **GitHub** (27 Oktober): Haidar sudah mengundang admin LRI ke organisasi `lri-tm-ipb`.
 - **Supabase** (27 Oktober): organisasi "LRI-TM Database" kini punya tiga Owner, semuanya
   dengan akses ke proyek: `lri_tech@apps.ipb.ac.id`, `mhd-haidarabd@apps.ipb.ac.id`, dan
