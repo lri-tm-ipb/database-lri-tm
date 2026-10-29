@@ -435,7 +435,8 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
     peneliti baru di Sheet langsung ikut bertopik (tidak perlu `tambah_peneliti.bat`).
   - Tugas Task Scheduler milik proyek topik di laptop Haidar (tanggal 1 pukul 02.00 dan
     03.00) tidak dibutuhkan lagi; Haidar bisa menghapusnya sendiri.
-  - Di-commit sebagai `172f7cb` (29 Oktober, belum di-push).
+  - Di-commit sebagai `172f7cb`; pelatihan ulang (di bawah) sebagai `26069b9`. Keduanya
+    di-push ke GitHub 29 Oktober.
 - **Pelatihan ulang dipindah** (29 Oktober, permintaan Haidar: "folder lri-tm-topik sudah
   tidak dipakai lagi"): `skrip/latih_topik.py` = `04_modeling_topik.py` (setelan Scopus
   sama: n_neighbors 8, min_topic_size 8, eom, random_state 42, stopword Sastrawi + Inggris,
