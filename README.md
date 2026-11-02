@@ -82,7 +82,7 @@ E. Sheet Rekap Input LRI-TM → Rekap.gs (proyek Apps Script admin, tiap malam) 
 | `supabase/functions/terima-rekap/index.ts` | Edge Function penerima Rekap Input LRI-TM (bagian E) | Terpasang 26 Oktober 2026 (`verify_jwt = false`) |
 | `apps-script/Rekap.gs` | Pengirim Rekap Input LRI-TM, untuk proyek Apps Script terpisah milik admin (bagian E) | Terpasang di proyek Apps Script Haidar (26 Oktober 2026) |
 | `supabase/migrations/20261029065748_daftar_publikasi_topik.sql` | Fungsi `daftar_publikasi_topik` untuk `perbarui_topik.py`: judul dan abstrak publikasi 2023+, hanya untuk role `pengambil_scopus` | Terpasang 29 Oktober 2026 |
-| `dasbor/index.html`, `dasbor/_headers`, `dasbor/netlify.toml` | Halaman dashboard riset LRI-TM, membaca data langsung dari Supabase | Terbit di https://dasbor-lri-tm.netlify.app |
+| `dasbor/index.html`, `dasbor/logo-lri-ipb.png`, `dasbor/_headers`, `dasbor/netlify.toml` | Halaman dashboard riset LRI-TM, membaca data langsung dari Supabase. Tema situs LRI IPB (biru IPB, aksen emas, Manrope dan Inter), logo IPB University / International Research Institute (salinan dari lri.ipb.ac.id, disembunyikan saat ditempel di situs LRI), ilustrasi garis | Terbit di https://dasbor-lri-tm.netlify.app (tema IPB sejak 2 November 2026) |
 | `supabase/functions/terima-kegiatan/index.ts` | Edge Function penerima form | Terpasang di proyek |
 | `apps-script/Code.gs` | Kode untuk Google Sheets (langkah A3) | Terpasang di spreadsheet form |
 | `skrip/impor_peneliti.py` | Impor daftar peneliti dari Excel | Data 2026 sudah diimpor |
@@ -91,7 +91,7 @@ E. Sheet Rekap Input LRI-TM → Rekap.gs (proyek Apps Script admin, tiap malam) 
 | `skrip/latih_topik.py` | Melatih ulang model topik dari publikasi di database, menulis model baru dan tabel nama topik untuk pakar | Diuji 29 Oktober 2026: mereproduksi model 27 topik |
 | `skrip/1-uji-coba.bat`, `skrip/2-ambil-semua.bat` | Menjalankan `ambil_scopus.py` di Windows dengan klik dua kali | |
 | `skrip/3-perbarui-bulanan.bat` | Pembaruan bulanan sekali klik: ambil Scopus, lalu perbarui topik riset. Pertama kali, memasang Python dan paket di folder `.venv`. `/kering` = periksa tanpa menyimpan, `/otomatis` = tanpa jeda, log ke `skrip/log/`, dilewati kalau bulan itu sudah berhasil (`skrip/log/selesai-<tahun-bulan>.txt`). Di luar jaringan IPB berhenti di peneliti pertama dengan kode 3 | Dipakai sejak 2 November 2026 |
-| `skrip/4-pasang-jadwal-bulanan.bat` | Memasang jadwal Task Scheduler: `3-perbarui-bulanan.bat /otomatis` tiap hari pukul 07.00, diulang tiap 3 jam sampai 19.00, sampai pembaruan bulan itu berhasil sekali; jalan begitu komputer menyala kalau terlewat, juga saat memakai baterai. `/hapus` = hapus jadwal | Dipasang ulang di laptop Haidar 2 November 2026; belum di komputer LRI |
+| `skrip/4-pasang-jadwal-bulanan.bat` | Memasang jadwal Task Scheduler: `3-perbarui-bulanan.bat /otomatis` tiap hari pukul 07.00, diulang tiap 3 jam sampai 19.00, sampai pembaruan bulan itu berhasil sekali; jalan begitu komputer menyala kalau terlewat, juga saat memakai baterai. `/hapus` = hapus jadwal | Tidak dipakai di laptop admin (pembaruan manual, keputusan 2 November 2026); masih terpasang di laptop Haidar sampai serah terima |
 | `skrip/BACA-SAYA.txt` | Petunjuk singkat untuk staf yang menjalankan pengambilan Scopus | |
 | `skrip/.env.contoh`, `skrip/requirements.txt`, `skrip/requirements-topik.txt` | Contoh pengaturan dan daftar paket Python (`requirements-topik.txt`: paket BERTopic dengan versi terkunci, untuk `.venv`) | |
 | `tests/` | Uji otomatis lokal, untuk pengembangan lanjutan | Opsional |
@@ -432,58 +432,61 @@ kunci sama).
 
 ### Memasang pembaruan bulanan di komputer baru
 
-Untuk memindahkan pembaruan bulanan ke laptop admin LRI. Pakai laptop Windows yang sering
-menyala di jaringan IPB, dengan satu akun Windows yang dipakai sehari-hari (jadwal hanya
-berjalan saat akun itu login). Sediakan sekitar 5 GB ruang kosong dan internet.
+Untuk memasang alat pembaruan di laptop admin LRI. Keputusan Haidar (2 November 2026):
+pembaruan dijalankan **manual** oleh admin tiap bulan, tanpa jadwal otomatis, supaya lebih
+terkontrol dan admin mengenal datanya. Tidak ada data yang dipindah: semua data ada di
+Supabase, dan laptop hanya alat pengambil. Pakai laptop Windows yang bisa tersambung ke
+jaringan atau VPN IPB, dengan sekitar 5 GB ruang kosong. Dikerjakan sekali, sebaiknya
+bersama pengembang, dalam satu sesi.
 
 Siapkan dulu:
 - Akun GitHub yang sudah menerima undangan organisasi `lri-tm-ipb`.
 - Kunci API Elsevier milik admin (B1). Jangan memakai kunci orang lain, karena kunci ikut
   akun pembuatnya.
-- `DATABASE_URL` (B3). Selama masa transisi, salin barisnya dari `skrip\.env` komputer
-  lama lewat flashdisk atau diketik langsung, jangan lewat chat atau email.
+- Akses Owner Supabase, untuk membuat kata sandi skrip di langkah 3.
+- Jadwal otomatis di komputer lama sudah dihapus (`4-pasang-jadwal-bulanan.bat /hapus`).
+  Setelah langkah 3, kata sandi di komputer lama tidak berlaku lagi.
 
 Langkah, di Command Prompt:
 
 1. Pasang Python 3.12 dari https://www.python.org/downloads/ (centang **Add python.exe to
    PATH**) dan Git dari https://git-scm.com. Berhasil kalau `py -3.12 --version` dan
    `git --version` menampilkan versinya.
-2. Ambil kode. Saat pertama kali, jendela login GitHub muncul. Model topik ikut di folder
-   `topik`.
+2. Ambil kode. Perintah ini mengunduh seluruh folder proyek, termasuk model topik; file
+   rahasia tidak ikut. Saat pertama kali, jendela login GitHub muncul.
    ```bat
    mkdir C:\LRI
    cd /d C:\LRI
    git clone https://github.com/lri-tm-ipb/database-lri-tm.git
    ```
-3. Isi pengaturan: `DATABASE_URL` dan `SCOPUS_API_KEY`, lalu simpan.
+3. Buat kata sandi skrip (B2): di SQL Editor Supabase jalankan
+   `select private.atur_kata_sandi_pengambil_scopus();` dan salin hasilnya. Hanya tampil
+   sekali, dan kata sandi lama langsung tidak berlaku, jadi kerjakan langkah 3–5 di hari
+   yang sama.
+4. Isi pengaturan: `DATABASE_URL` (contoh alamat di file itu, dengan `KATA_SANDI` diganti
+   kata sandi dari langkah 3) dan `SCOPUS_API_KEY`, lalu simpan.
    ```bat
    cd /d C:\LRI\database-lri-tm\skrip
    copy .env.contoh .env
    notepad .env
    ```
-4. Dari jaringan IPB, uji tanpa menyimpan: `3-perbarui-bulanan.bat /kering`. Pertama kali
+5. Dari jaringan IPB, uji tanpa menyimpan: `3-perbarui-bulanan.bat /kering`. Pertama kali
    butuh 10–20 menit, karena Python dan paket BERTopic dipasang di folder `.venv` (sekitar
    2 GB) dan model bahasa (sekitar 460 MB) diunduh. Berhasil kalau daftar 27 topik muncul
    dan tertulis "SELESAI. Pemeriksaan berhasil".
-5. Jalankan sungguhan sekali: klik dua kali `3-perbarui-bulanan.bat`, sebaiknya setelah
-   komputer lama selesai memperbarui bulan itu, supaya tidak berjalan bersamaan. Berhasil kalau tertulis "SELESAI.
-   Publikasi, metrik, dan topik di dashboard LRI sudah terbarui" dan dashboard menampilkan
-   data terbaru.
+6. Jalankan sungguhan sekali: klik dua kali `3-perbarui-bulanan.bat`. Berhasil kalau
+   tertulis "SELESAI. Publikasi, metrik, dan topik di dashboard LRI sudah terbarui" dan
+   "Data Scopus per" di dashboard menunjukkan tanggal hari itu.
 
-Setelah langkah 5, komputer baru siap sebagai cadangan. Pindahkan jadwal setelah terbukti:
+Setelah itu hapus `skrip\.env` di komputer lama. Tiap awal bulan admin cukup menyambungkan
+laptop ke jaringan atau VPN IPB lalu mengklik dua kali `3-perbarui-bulanan.bat`; pasang
+pengingat di kalender, karena tidak ada jadwal otomatis. Perubahan kode di GitHub diambil
+dengan `git pull` di `C:\LRI\database-lri-tm`.
 
-6. Di komputer baru, klik dua kali `4-pasang-jadwal-bulanan.bat` dari akun Windows yang
-   dipakai sehari-hari. Di komputer lama, jalankan `4-pasang-jadwal-bulanan.bat /hapus`.
-   Hanya satu komputer yang terjadwal: dua komputer yang berjalan bersamaan membuang kuota
-   dan bisa saling tunggu di database. Berhasil kalau di Task Scheduler tugas "Pembaruan
-   Bulanan Database LRI" berstatus Ready, jadwal berikutnya pukul 07.00, 10.00, 13.00,
-   16.00, atau 19.00. Percobaan setelah pembaruan bulan itu berhasil langsung selesai tanpa
-   menghubungi Scopus.
-7. Saat serah terima akhir, buat kata sandi baru (B2), ganti kata sandinya di
-   `DATABASE_URL` komputer baru, lalu ulangi langkah 4. Komputer lama otomatis tidak bisa
-   menulis ke database lagi; hapus `skrip\.env` di sana.
-
-Perubahan kode di GitHub diambil dengan `git pull` di `C:\LRI\database-lri-tm`.
+Jadwal otomatis tetap tersedia kalau suatu saat dibutuhkan: `4-pasang-jadwal-bulanan.bat`
+memasang tugas Task Scheduler "Pembaruan Bulanan Database LRI" yang mencoba tiap hari pukul
+07.00 sampai 19.00 (tiap 3 jam) sampai pembaruan bulan itu berhasil, dan hanya berjalan
+saat akun Windows itu login. Hanya satu komputer yang boleh terjadwal.
 
 | Pesan | Penyebab | Solusi |
 |---|---|---|
@@ -493,7 +496,7 @@ Perubahan kode di GitHub diambil dengan `git pull` di `C:\LRI\database-lri-tm`.
 | `File model topik tidak ditemukan` | Folder `topik` tidak lengkap | Jalankan `git pull` di `C:\LRI\database-lri-tm` |
 | `password authentication failed` | Kata sandi di `DATABASE_URL` salah atau sudah diganti | Salin ulang, atau buat kata sandi baru (B2) |
 
-**Kalau jadwal gagal.** Hasil tiap percobaan ada di `skrip\log`. Percobaan di luar jaringan
+**Catatan di `skrip\log`.** Hasil tiap pembaruan lewat jadwal (`/otomatis`) ada di folder ini. Percobaan di luar jaringan
 IPB tidak mengubah data: catatannya hanya disimpan sebagai
 `skrip\log\di-luar-jaringan-ipb-terakhir.txt`, lalu jadwal mencoba lagi 3 jam kemudian.
 Pembaruan bulan itu sudah berhasil kalau ada `skrip\log\selesai-<tahun-bulan>.txt`, misalnya
@@ -841,9 +844,9 @@ Peneliti dan Scopus:
 - Semua publikasi di profil ikut terambil, termasuk yang terbit sebelum bergabung dengan
   LRI. Afiliasi penulis belum disimpan, jadi publikasi belum bisa dipilah menurut afiliasi
   IPB; pemilahan menurut tahun bisa lewat kolom `tahun` atau `--tahun-mulai`.
-- Pembaruan bulanan bisa sekali klik (`skrip/3-perbarui-bulanan.bat`) dan dijadwalkan
-  (`skrip/4-pasang-jadwal-bulanan.bat`), tetapi harus di komputer yang ada di jaringan IPB.
-  Jadwalnya belum dipasang di komputer LRI.
+- Pembaruan bulanan sekali klik (`skrip/3-perbarui-bulanan.bat`) dijalankan manual oleh
+  admin dari jaringan IPB. Tidak ada jadwal otomatis di laptop admin, jadi data hanya
+  diperbarui kalau admin menjalankannya.
 
 Dashboard (bagian C):
 - Unit tiap publikasi mengikuti keanggotaan peneliti periode terbaru, bukan unit saat

@@ -36,6 +36,8 @@ Syarat: jaringan atau VPN IPB, dan Python 3.12. Saat pertama kali dijalankan, Py
 paket BERTopic dipasang di folder .venv (unduhan sekitar 2 GB, 10-20 menit, sekali saja).
 - Periksa dulu tanpa menyimpan: buka Command Prompt di folder ini, lalu ketik
     3-perbarui-bulanan.bat /kering
+- Pembaruan dijalankan manual oleh admin tiap awal bulan (klik dua kali
+  3-perbarui-bulanan.bat). Jadwal otomatis hanya pilihan dan tidak dipakai.
 - Jadwal otomatis: klik dua kali 4-pasang-jadwal-bulanan.bat sekali saja. Pembaruan
   dicoba tiap hari pukul 07.00 sampai 19.00 (tiap 3 jam) sampai berhasil sekali bulan
   itu, lalu berhenti sampai bulan depan. Jadi kalau komputer mati atau belum di jaringan

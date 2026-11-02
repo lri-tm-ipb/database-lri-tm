@@ -524,6 +524,31 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   Di laptop ini tugas proyek topik (tanggal 1, 02.00 dan 03.00) juga masih jalan. File `.bat`
   harus CRLF (`.gitattributes`); `sed -i` di Git Bash membuangnya, jadi sunting dengan
   Edit atau Python lalu periksa lagi.
+- **Keputusan Haidar (2 November): pembaruan bulanan manual dari laptop admin**, tanpa
+  jadwal otomatis, supaya lebih terkontrol dan admin mengenal datanya. Serah terima dalam
+  satu sesi: jadwal di laptop Haidar dihapus; admin memasang Python dan Git, `git clone`,
+  membuat kata sandi `pengambil_scopus` sendiri di SQL Editor (`lri_tech` Owner; tidak ada
+  `DATABASE_URL` yang disalin), mengisi `.env` dengan kunci Scopus miliknya, menguji
+  `/kering`, lalu menjalankan sekali; terakhir `skrip\.env` di laptop Haidar dihapus.
+  Panduan admin (bagian "Memasang alat pembaruan di laptop admin", diagram 6 langkah, dan
+  "Checklist serah terima laptop admin") dan README bagian B sudah disesuaikan.
+  `4-pasang-jadwal-bulanan.bat` tetap ada sebagai pilihan. Haidar juga sudah menjadikan
+  `lri_tech@apps.ipb.ac.id` pemilik form kegiatan, sheet Peneliti, dan sheet Rekap
+  (2 November). Belum: proyek Apps Script "Pengirim Rekap LRI-TM" dan kedua pemicu Apps
+  Script (kiriman Rekap tiap malam, coba ulang form tiap 6 jam) masih milik akun IPB
+  Haidar, jadi perlu dipasang ulang dari akun admin sebelum akun Haidar nonaktif.
+- **Tema IPB untuk dashboard** (2 November, permintaan Haidar): gaya mengikuti lri.ipb.ac.id
+  (biru IPB `#263D94`, garis emas `#FFBF07`, huruf Manrope dan Inter dari Google Fonts).
+  Kepala halaman berupa pita biru dengan jaring segitiga (atap gedung IPB) dan garis data
+  emas; ikon garis buatan sendiri di kotak angka dan judul bagian; ilustrasi keadaan kosong
+  di kartu kegiatan. Batang grafik `#2F4FB8` (terang) dan `#6E88E0` (gelap), lolos
+  validator skill dataviz. Logo `dasbor/logo-lri-ipb.png` (salinan
+  `cropped-cropped-logo_lri-1.png` dari lri.ipb.ac.id, 709×285, atas izin Haidar) di atas
+  latar putih; disembunyikan saat dashboard ditempel lewat iframe (kelas `tertanam`).
+  Dicek di desktop, ponsel, terang, gelap; tidak ada galat konsol. Deploy
+  `6ae80edea1f85e3889ed08c6` dari folder `dasbor/` lewat konektor Netlify: halaman tayang
+  sama dengan repositori (selain sisipan Netlify), `frame-ancestors` tetap, `skrip/.env`
+  dan file lain proyek 404.
 - **Rencana pemindahan sheet Peneliti** (sama, dengan tiga beda): `Peneliti.gs` menempel
   di sheet sehingga ikut tersalin, tetapi Properti skrip (URL, token, periode) tidak, jadi
   Atur koneksi diulang; akses tetap "Dibatasi" dengan Editor satu per satu (akun IPB

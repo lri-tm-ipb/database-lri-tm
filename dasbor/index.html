@@ -6,18 +6,24 @@
 <meta name="robots" content="noindex">
 <title>Dashboard Riset LRI Teknologi Maju</title>
 <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700&display=swap" rel="stylesheet">
 <style>
-  /* Token warna dari skill dataviz. */
+  /* Tema situs LRI IPB (lri.ipb.ac.id): biru IPB, aksen emas, huruf Manrope dan Inter.
+     Warna batang grafik (--series-1) dicek dengan validator skill dataviz untuk tiap mode. */
   :root {
     color-scheme: light;
-    --page:           #f9f9f7;
-    --surface-1:      #fcfcfb;
+    --page:           #f5f6fa;
+    --surface-1:      #ffffff;
     --text-primary:   #0b0b0b;
-    --text-secondary: #52514e;
+    --text-secondary: #4b4f58;
     --muted:          #898781;
-    --gridline:       #e1e0d9;
+    --gridline:       #e3e5ec;
     --border:         rgba(11,11,11,0.10);
-    --series-1:       #2a78d6;
+    --ipb-biru:       #263d94;
+    --emas:           #ffbf07;
+    --series-1:       #2f4fb8;
     --galat:          #b42318;
     --baik:           #0ca30c;
     --sedang:         #fab219;
@@ -33,7 +39,8 @@
       --muted:          #898781;
       --gridline:       #2c2c2a;
       --border:         rgba(255,255,255,0.10);
-      --series-1:       #3987e5;
+      --ipb-biru:       #8ea4ee;
+      --series-1:       #6e88e0;
       --galat:          #f97066;
     }
   }
@@ -46,7 +53,8 @@
     --muted:          #898781;
     --gridline:       #2c2c2a;
     --border:         rgba(255,255,255,0.10);
-    --series-1:       #3987e5;
+    --ipb-biru:       #8ea4ee;
+    --series-1:       #6e88e0;
     --galat:          #f97066;
   }
 
@@ -55,13 +63,38 @@
     margin: 0;
     background: var(--page);
     color: var(--text-primary);
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   }
+  h1, h2 { font-family: Manrope, Inter, system-ui, sans-serif; }
   a { color: var(--series-1); }
-  .container { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
-  header h1 { font-size: 22px; margin: 0 0 4px; }
-  header p.subtitle { color: var(--text-secondary); margin: 0 0 8px; font-size: 14px; max-width: 760px; }
-  header p.info { color: var(--text-secondary); margin: 0 0 20px; font-size: 13px; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+  /* Kepala halaman: pita biru IPB dengan jaring segitiga (atap gedung IPB) dan garis data
+     emas yang naik. Warnanya tetap sama di mode gelap. */
+  .hero { position: relative; overflow: hidden; border-radius: 14px; padding: 24px 28px 22px;
+          margin-bottom: 20px; color: #ffffff;
+          background: linear-gradient(135deg, #1e3278 0%, #263d94 55%, #2f4fb8 100%); }
+  .hero-isi { position: relative; z-index: 1; max-width: 560px; }
+  .hero-ilustrasi { position: absolute; top: 0; right: 0; width: 62%; height: 100%; }
+  /* Logo biru tua di atas latar putih supaya terbaca di pita biru */
+  .logo { display: inline-block; margin-bottom: 14px; border-radius: 8px; line-height: 0;
+          background: #ffffff; padding: 6px 10px; }
+  .logo img { height: 46px; width: auto; }
+  /* Di dalam situs LRI (iframe) logo sudah ada di kepala situs, jadi tidak diulang. */
+  .tertanam .logo { display: none; }
+  .hero h1 { font-size: 26px; font-weight: 700; color: #ffffff; margin: 0 0 10px; line-height: 1.25; }
+  .hero h1::after { content: ""; display: block; width: 72px; height: 3px; margin-top: 10px;
+                    background: var(--emas); border-radius: 2px; }
+  .hero p.subtitle { color: rgba(255,255,255,0.88); margin: 0 0 8px; font-size: 14px; }
+  .hero p.info { color: rgba(255,255,255,0.75); margin: 0; font-size: 13px; }
+  @media (max-width: 960px) { .hero-data { display: none; } }
+  @media (max-width: 700px) {
+    .hero { padding: 20px 18px; }
+    .hero-ilustrasi { width: 100%; opacity: 0.4; }
+  }
+
+  /* Ikon garis (sprite di awal body) */
+  .ikon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75;
+          stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
   .filter { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 14px; flex-wrap: wrap; }
   .galat {
@@ -71,8 +104,10 @@
 
   .stat-tiles { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
   .stat-tile {
+    position: relative;
     background: var(--surface-1);
     border: 1px solid var(--border);
+    border-top: 3px solid var(--ipb-biru);
     border-radius: 10px;
     padding: 14px 16px;
     flex: 1;
@@ -80,6 +115,8 @@
   }
   .stat-tile .value { font-size: 26px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .stat-tile .label { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+  .stat-tile .ikon { position: absolute; top: 14px; right: 14px; width: 22px; height: 22px;
+                     color: var(--ipb-biru); opacity: 0.75; }
 
   .card {
     background: var(--surface-1);
@@ -88,7 +125,14 @@
     padding: 18px;
     margin-bottom: 24px;
   }
-  .card h2 { font-size: 16px; margin: 0 0 4px; }
+  .card h2 { font-size: 17px; font-weight: 700; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+  .card h2 .ikon { width: 32px; height: 32px; padding: 6px; border-radius: 8px; color: var(--ipb-biru);
+                   background: color-mix(in srgb, var(--ipb-biru) 12%, transparent); }
+  .kosong-ilustrasi { display: flex; flex-direction: column; align-items: center; justify-content: center;
+                      height: 100%; text-align: center; color: var(--text-secondary); font-size: 14px; }
+  .kosong-ilustrasi svg { width: 120px; height: 96px; color: var(--ipb-biru); margin-bottom: 8px; }
+  .kosong-ilustrasi p { margin: 0; }
+  .kosong-ilustrasi p.kecil { color: var(--muted); margin-top: 4px; }
   .card p.hint { color: var(--text-secondary); font-size: 13px; margin: 0 0 12px; }
   .card p.catatan { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
   .dua-kolom { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
@@ -139,14 +183,51 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-peneliti" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 13.6c2.9.3 5 2.8 5 6.4"/></symbol>
+    <symbol id="i-profil" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.5c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4"/><path d="M14.5 10h4M14.5 13.5h3"/></symbol>
+    <symbol id="i-publikasi" viewBox="0 0 24 24"><path d="M3 6.2c3-1.6 6-1.6 9 0v13c-3-1.6-6-1.6-9 0z"/><path d="M21 6.2c-3-1.6-6-1.6-9 0v13c3-1.6 6-1.6 9 0z"/></symbol>
+    <symbol id="i-topik" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><circle cx="12" cy="12.5" r="1.6"/><path d="M12 7.2v3.7M10.7 13.6 6.6 16.5M13.3 13.6l4.1 2.9M7.2 18h9.6"/></symbol>
+    <symbol id="i-kegiatan" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/></symbol>
+    <symbol id="i-unit" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5"/></symbol>
+    <symbol id="i-indikator" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/></symbol>
+    <symbol id="i-grafik" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V7M17 16v-6"/></symbol>
+    <symbol id="i-dokumen" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-papan" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2.5" width="6" height="3" rx="1"/><path d="M9 11h6M9 15h4"/></symbol>
+  </defs>
+</svg>
 <div class="container">
-  <header>
+  <header class="hero">
+    <svg class="hero-ilustrasi" viewBox="0 0 440 240" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="hero-pudar-gradien" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+          <stop offset="0.45" stop-color="#fff" stop-opacity="1"/>
+        </linearGradient>
+        <mask id="hero-pudar"><rect width="440" height="240" fill="url(#hero-pudar-gradien)"/></mask>
+      </defs>
+      <g mask="url(#hero-pudar)">
+        <path d="M416.0 0.0L480.0 0.0L448.0 55.4ZM288.0 110.9L320.0 55.4L352.0 110.9ZM160.0 110.9L224.0 110.9L192.0 166.3ZM384.0 166.3L416.0 110.9L448.0 166.3ZM224.0 221.7L256.0 166.3L288.0 221.7ZM352.0 221.7L384.0 166.3L416.0 221.7Z" fill="#fff" fill-opacity="0.07"/>
+        <path d="M352.0 110.9L384.0 55.4L416.0 110.9ZM288.0 221.7L320.0 166.3L352.0 221.7Z" fill="#ffbf07" fill-opacity="0.22"/>
+        <path d="M-32.0 0.0L32.0 0.0L0.0 55.4ZM0.0 55.4L32.0 0.0L64.0 55.4ZM32.0 0.0L96.0 0.0L64.0 55.4ZM64.0 55.4L96.0 0.0L128.0 55.4ZM96.0 0.0L160.0 0.0L128.0 55.4ZM128.0 55.4L160.0 0.0L192.0 55.4ZM160.0 0.0L224.0 0.0L192.0 55.4ZM192.0 55.4L224.0 0.0L256.0 55.4ZM224.0 0.0L288.0 0.0L256.0 55.4ZM256.0 55.4L288.0 0.0L320.0 55.4ZM288.0 0.0L352.0 0.0L320.0 55.4ZM320.0 55.4L352.0 0.0L384.0 55.4ZM352.0 0.0L416.0 0.0L384.0 55.4ZM384.0 55.4L416.0 0.0L448.0 55.4ZM416.0 0.0L480.0 0.0L448.0 55.4ZM448.0 55.4L480.0 0.0L512.0 55.4ZM-32.0 110.9L0.0 55.4L32.0 110.9ZM0.0 55.4L64.0 55.4L32.0 110.9ZM32.0 110.9L64.0 55.4L96.0 110.9ZM64.0 55.4L128.0 55.4L96.0 110.9ZM96.0 110.9L128.0 55.4L160.0 110.9ZM128.0 55.4L192.0 55.4L160.0 110.9ZM160.0 110.9L192.0 55.4L224.0 110.9ZM192.0 55.4L256.0 55.4L224.0 110.9ZM224.0 110.9L256.0 55.4L288.0 110.9ZM256.0 55.4L320.0 55.4L288.0 110.9ZM288.0 110.9L320.0 55.4L352.0 110.9ZM320.0 55.4L384.0 55.4L352.0 110.9ZM352.0 110.9L384.0 55.4L416.0 110.9ZM384.0 55.4L448.0 55.4L416.0 110.9ZM416.0 110.9L448.0 55.4L480.0 110.9ZM448.0 55.4L512.0 55.4L480.0 110.9ZM-32.0 110.9L32.0 110.9L0.0 166.3ZM0.0 166.3L32.0 110.9L64.0 166.3ZM32.0 110.9L96.0 110.9L64.0 166.3ZM64.0 166.3L96.0 110.9L128.0 166.3ZM96.0 110.9L160.0 110.9L128.0 166.3ZM128.0 166.3L160.0 110.9L192.0 166.3ZM160.0 110.9L224.0 110.9L192.0 166.3ZM192.0 166.3L224.0 110.9L256.0 166.3ZM224.0 110.9L288.0 110.9L256.0 166.3ZM256.0 166.3L288.0 110.9L320.0 166.3ZM288.0 110.9L352.0 110.9L320.0 166.3ZM320.0 166.3L352.0 110.9L384.0 166.3ZM352.0 110.9L416.0 110.9L384.0 166.3ZM384.0 166.3L416.0 110.9L448.0 166.3ZM416.0 110.9L480.0 110.9L448.0 166.3ZM448.0 166.3L480.0 110.9L512.0 166.3ZM-32.0 221.7L0.0 166.3L32.0 221.7ZM0.0 166.3L64.0 166.3L32.0 221.7ZM32.0 221.7L64.0 166.3L96.0 221.7ZM64.0 166.3L128.0 166.3L96.0 221.7ZM96.0 221.7L128.0 166.3L160.0 221.7ZM128.0 166.3L192.0 166.3L160.0 221.7ZM160.0 221.7L192.0 166.3L224.0 221.7ZM192.0 166.3L256.0 166.3L224.0 221.7ZM224.0 221.7L256.0 166.3L288.0 221.7ZM256.0 166.3L320.0 166.3L288.0 221.7ZM288.0 221.7L320.0 166.3L352.0 221.7ZM320.0 166.3L384.0 166.3L352.0 221.7ZM352.0 221.7L384.0 166.3L416.0 221.7ZM384.0 166.3L448.0 166.3L416.0 221.7ZM416.0 221.7L448.0 166.3L480.0 221.7ZM448.0 166.3L512.0 166.3L480.0 221.7ZM-32.0 221.7L32.0 221.7L0.0 277.1ZM0.0 277.1L32.0 221.7L64.0 277.1ZM32.0 221.7L96.0 221.7L64.0 277.1ZM64.0 277.1L96.0 221.7L128.0 277.1ZM96.0 221.7L160.0 221.7L128.0 277.1ZM128.0 277.1L160.0 221.7L192.0 277.1ZM160.0 221.7L224.0 221.7L192.0 277.1ZM192.0 277.1L224.0 221.7L256.0 277.1ZM224.0 221.7L288.0 221.7L256.0 277.1ZM256.0 277.1L288.0 221.7L320.0 277.1ZM288.0 221.7L352.0 221.7L320.0 277.1ZM320.0 277.1L352.0 221.7L384.0 277.1ZM352.0 221.7L416.0 221.7L384.0 277.1ZM384.0 277.1L416.0 221.7L448.0 277.1ZM416.0 221.7L480.0 221.7L448.0 277.1ZM448.0 277.1L480.0 221.7L512.0 277.1Z" fill="none" stroke="#fff" stroke-opacity="0.16" stroke-width="1"/>
+        <g class="hero-data">
+        <polyline points="206,208 252,178 294,188 340,130 380,140 420,70" fill="none" stroke="#ffbf07" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <g fill="#ffbf07" stroke="#1e3278" stroke-width="2"><circle cx="206" cy="208" r="4.5"/><circle cx="252" cy="178" r="4.5"/><circle cx="294" cy="188" r="4.5"/><circle cx="340" cy="130" r="4.5"/><circle cx="380" cy="140" r="4.5"/><circle cx="420" cy="70" r="4.5"/></g>
+        </g>
+      </g>
+    </svg>
+    <div class="hero-isi">
+    <a class="logo" href="https://lri.ipb.ac.id" target="_blank" rel="noopener">
+      <img src="logo-lri-ipb.png" alt="IPB University, International Research Institute" width="129" height="52">
+    </a>
     <h1>Dashboard Riset LRI Teknologi Maju</h1>
     <p class="subtitle">
       Peneliti, publikasi terindeks Scopus, topik riset, dan kegiatan unit di bawah Lembaga Riset
       Internasional Teknologi Maju (LRI TM), IPB University. Data dibaca langsung dari database LRI.
     </p>
     <p class="info" id="info-data">Memuat data…</p>
+    </div>
   </header>
 
   <div class="filter">
@@ -158,7 +239,7 @@
   <section class="stat-tiles" id="stat-tiles" aria-live="polite"></section>
 
   <section class="card">
-    <h2>Unit</h2>
+    <h2><svg class="ikon" aria-hidden="true"><use href="#i-unit"/></svg>Unit</h2>
     <p class="hint">Klik baris untuk melihat satu unit; klik lagi untuk kembali ke semua unit.</p>
     <div class="table-scroll">
       <table>
@@ -172,7 +253,7 @@
   </section>
 
   <section class="card" id="kartu-indikator">
-    <h2>Indikator kinerja unit</h2>
+    <h2><svg class="ikon" aria-hidden="true"><use href="#i-indikator"/></svg>Indikator kinerja unit</h2>
     <p class="hint" id="hint-indikator"></p>
     <div class="geser">
       <table>
@@ -192,19 +273,19 @@
 
   <div class="dua-kolom">
     <section class="card">
-      <h2>Publikasi per tahun</h2>
+      <h2><svg class="ikon" aria-hidden="true"><use href="#i-grafik"/></svg>Publikasi per tahun</h2>
       <p class="hint" id="hint-tahun"></p>
       <div id="grafik-tahun" style="height: 320px;"></div>
     </section>
     <section class="card">
-      <h2>Kegiatan per bulan</h2>
+      <h2><svg class="ikon" aria-hidden="true"><use href="#i-kegiatan"/></svg>Kegiatan per bulan</h2>
       <p class="hint">Kegiatan yang dilaporkan unit lewat form kegiatan.</p>
       <div id="grafik-kegiatan" style="height: 320px;"></div>
     </section>
   </div>
 
   <section class="card">
-    <h2>Topik riset</h2>
+    <h2><svg class="ikon" aria-hidden="true"><use href="#i-topik"/></svg>Topik riset</h2>
     <p class="hint">
       Publikasi sejak 2023, dikelompokkan otomatis dari judul dan abstrak dengan BERTopic.
       Klik batang untuk melihat publikasinya.
@@ -213,7 +294,7 @@
   </section>
 
   <section class="card">
-    <h2>Peneliti</h2>
+    <h2><svg class="ikon" aria-hidden="true"><use href="#i-peneliti"/></svg>Peneliti</h2>
     <p class="hint">
       Metrik profil Scopus tiap peneliti (h-index, jumlah dokumen, dan jumlah sitasi profil).
       Peneliti yang belum punya profil Scopus tetap ditampilkan. Klik judul kolom untuk mengurutkan.
@@ -237,7 +318,7 @@
   </section>
 
   <section class="card">
-    <h2>Publikasi</h2>
+    <h2><svg class="ikon" aria-hidden="true"><use href="#i-dokumen"/></svg>Publikasi</h2>
     <div class="kontrol">
       <input type="search" id="cari-publikasi" placeholder="Cari judul atau nama jurnal" aria-label="Cari publikasi">
       <select id="pilih-tahun" aria-label="Tahun"><option value="">Semua tahun</option></select>
@@ -264,7 +345,7 @@
   </section>
 
   <section class="card">
-    <h2>Kegiatan</h2>
+    <h2><svg class="ikon" aria-hidden="true"><use href="#i-papan"/></svg>Kegiatan</h2>
     <div class="kontrol">
       <input type="search" id="cari-kegiatan" placeholder="Cari nama kegiatan atau lokasi" aria-label="Cari kegiatan">
       <select id="pilih-jenis" aria-label="Jenis kegiatan"><option value="">Semua jenis</option></select>
@@ -355,13 +436,14 @@ function tundaKetik(fn, jeda = 350) {
 function kirimTinggi() {
   parent.postMessage({ jenis: 'tinggi-dashboard-lri', tinggi: document.documentElement.scrollHeight }, '*');
 }
+if (window.self !== window.top) document.documentElement.classList.add('tertanam');
 new ResizeObserver(kirimTinggi).observe(document.body);
 
 function tataLetak(lain = {}) {
   return {
     paper_bgcolor: 'rgba(0,0,0,0)',
     plot_bgcolor: 'rgba(0,0,0,0)',
-    font: { family: 'system-ui, sans-serif', size: 12, color: token('--text-secondary') },
+    font: { family: 'Inter, system-ui, sans-serif', size: 12, color: token('--text-secondary') },
     margin: { l: 48, r: 12, t: 8, b: 40 },
     hoverlabel: { bgcolor: token('--surface-1'), bordercolor: token('--border'),
                   font: { color: token('--text-primary') } },
@@ -386,14 +468,15 @@ function gambarAngka() {
     publikasi: r.jumlah_publikasi, kegiatan: r.jumlah_kegiatan,
   };
   const ubin = [
-    [angka(d.peneliti), 'Peneliti'],
-    [angka(d.scopus), 'Peneliti dengan profil Scopus'],
-    [angka(d.publikasi), 'Publikasi Scopus'],
-    [angka(keadaan.topik.length), 'Topik riset sejak 2023'],
-    [angka(d.kegiatan), 'Kegiatan tercatat'],
+    [angka(d.peneliti), 'Peneliti', 'peneliti'],
+    [angka(d.scopus), 'Peneliti dengan profil Scopus', 'profil'],
+    [angka(d.publikasi), 'Publikasi Scopus', 'publikasi'],
+    [angka(keadaan.topik.length), 'Topik riset sejak 2023', 'topik'],
+    [angka(d.kegiatan), 'Kegiatan tercatat', 'kegiatan'],
   ];
-  $('stat-tiles').innerHTML = ubin.map(([nilai, label]) =>
-    `<div class="stat-tile"><div class="value">${nilai}</div><div class="label">${label}</div></div>`).join('');
+  $('stat-tiles').innerHTML = ubin.map(([nilai, label, ikon]) =>
+    `<div class="stat-tile"><svg class="ikon" aria-hidden="true"><use href="#i-${ikon}"/></svg>` +
+    `<div class="value">${nilai}</div><div class="label">${label}</div></div>`).join('');
 }
 
 function gambarTabelUnit() {
@@ -534,7 +617,18 @@ async function gambarGrafikKegiatan() {
   keadaan.keg.jenis = pilih.value;
   if (!bulan.length) {
     Plotly.purge('grafik-kegiatan');
-    $('grafik-kegiatan').innerHTML = '<p class="kosong">Belum ada kegiatan tercatat.</p>';
+    $('grafik-kegiatan').innerHTML = `<div class="kosong-ilustrasi">
+      <svg viewBox="0 0 120 96" aria-hidden="true" focusable="false">
+        <rect x="22" y="18" width="70" height="62" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="2"/>
+        <path d="M22 34h70" stroke="currentColor" stroke-width="2"/>
+        <path d="M38 12v12M76 12v12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        <g fill="currentColor" fill-opacity="0.3"><circle cx="34" cy="46" r="2.5"/><circle cx="48" cy="46" r="2.5"/><circle cx="62" cy="46" r="2.5"/><circle cx="76" cy="46" r="2.5"/><circle cx="34" cy="58" r="2.5"/><circle cx="48" cy="58" r="2.5"/><circle cx="62" cy="58" r="2.5"/><circle cx="34" cy="70" r="2.5"/><circle cx="48" cy="70" r="2.5"/></g>
+        <circle cx="88" cy="72" r="13" fill="#ffbf07"/>
+        <path d="M88 66v12M82 72h12" stroke="#1e3278" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <p>Belum ada kegiatan tercatat.</p>
+      <p class="kecil">Kegiatan yang dilaporkan unit lewat form akan muncul di sini.</p>
+    </div>`;
     return;
   }
   $('grafik-kegiatan').innerHTML = '';
