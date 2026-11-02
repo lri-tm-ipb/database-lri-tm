@@ -496,6 +496,27 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   773 publikasi ke 27 topik, kode 0); `perbarui_topik.py` sungguhan juga sudah dijalankan.
   Belum diuji: pengambilan Scopus penuh lewat `.bat`; kiriman sungguhan pertama = jadwal
   1 November 07.00 di laptop ini (lihat `skrip/log`).
+  - **1 November 07.00: jadwal jalan tetapi gagal**, 0 dari 50 peneliti: laptop tidak di
+    jaringan IPB (metrik 401, pencarian 400 "Exceeds the maximum number allowed for the
+    service level"). Skrip lama tidak mengenali 400 itu sehingga mencoba ke-50 peneliti;
+    tidak ada data yang berubah.
+  - **2 November 09.07: dijalankan ulang dari jaringan IPB, berhasil** (log
+    `perbarui-bulanan-2026-11-02_0907.txt`): 50/50 peneliti, 4 publikasi baru (1.968
+    total), metrik 50 peneliti, 778 publikasi 2023+ → 777 bertopik (12 tautan baru,
+    8 pindah topik). Dashboard: data Scopus per 2026-11-02. Delapan publikasi pindah topik
+    karena semua publikasi ditempelkan ulang tiap bulan; publikasi di perbatasan dua topik
+    bisa bergeser saat isi korpus berubah (perilaku sama dengan proyek topik lama).
+  - **Perbaikan 2 November:** `ambil_scopus.py` menganggap 400 "service level" sama dengan
+    401/403 (`akses_ditolak`) dan berhenti di peneliti pertama dengan kode 3
+    (`KODE_AKSES_DITOLAK`). `3-perbarui-bulanan.bat`: kode 3 → pesan "BELUM BISA"; pembaruan
+    yang berhasil menulis `log\selesai-<tahun-bulan>.txt`; `/otomatis` langsung keluar kalau
+    penanda bulan itu ada; percobaan di luar jaringan IPB hanya disimpan sebagai
+    `log\di-luar-jaringan-ipb-terakhir.txt`. `4-pasang-jadwal-bulanan.bat`: pemicu harian
+    07.00, diulang tiap 3 jam selama 12 jam (07.00–19.00). Dipasang ulang di laptop Haidar;
+    penanda `selesai-2026-11.txt` dibuat manual untuk kiriman 09.07. Diuji: penanda ada →
+    keluar 0 tanpa log; server Scopus tiruan seperti 1 November → kode 3 di peneliti
+    pertama, tanpa penanda, catatan dipindah; jalan manual → kode 3 dan "BELUM BISA";
+    `/kering /otomatis` sungguhan → kode 0.
   `4-pasang-jadwal-bulanan.bat` dipasang di laptop Haidar 27 Oktober atas permintaannya:
   tugas berikutnya 1 November 2026 07.00, `StartWhenAvailable`, boleh jalan saat baterai,
   batas 2 jam, login interaktif user haida. `Set-ScheduledTask -InputObject` menolak

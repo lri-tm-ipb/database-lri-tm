@@ -5,7 +5,10 @@ rem   2. tempelkan publikasi ke topik riset dan simpan ke database (perbarui_top
 rem Berhenti di langkah pertama yang gagal. Klik dua kali untuk menjalankan.
 rem Pilihan:
 rem   /kering    periksa akses tanpa menyimpan apa pun (Scopus 2 peneliti, topik tidak disimpan)
-rem   /otomatis  tanpa jeda di akhir; keluaran ditulis ke folder log (dipakai Task Scheduler)
+rem   /otomatis  untuk Task Scheduler: tanpa jeda di akhir, keluaran ke folder log, dan
+rem              langsung selesai kalau pembaruan bulan ini sudah berhasil
+rem              (penanda log\selesai-<tahun-bulan>.txt, dibuat setiap pembaruan yang berhasil)
+rem Kode keluar: 0 berhasil, 3 komputer belum di jaringan IPB (tidak ada yang berubah), 1 gagal.
 rem Python dan paket BERTopic dipasang di folder .venv proyek ini saat pertama kali
 rem dijalankan (unduhan sekitar 2 GB, sekali saja).
 setlocal
@@ -17,15 +20,21 @@ for %%a in (%*) do (
   if /i "%%~a"=="/kering" set "KERING=1"
   if /i "%%~a"=="/otomatis" set "OTOMATIS=1"
 )
+for /f %%t in ('powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd_HHmm"') do set "STEMPEL=%%t"
+set "BULAN=%STEMPEL:~0,7%"
 
-rem Mode otomatis: jalankan ulang skrip ini dengan keluaran ke file log
+rem Mode otomatis: lewati kalau bulan ini sudah berhasil, lalu jalankan ulang skrip ini
+rem dengan keluaran ke file log
 if not defined OTOMATIS goto :mulai
 if defined LRI_SUDAH_DICATAT goto :mulai
+if not defined KERING if exist "log\selesai-%BULAN%.txt" exit /b 0
 if not exist log mkdir log
-for /f %%t in ('powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd_HHmm"') do set "STEMPEL=%%t"
 set "LRI_SUDAH_DICATAT=1"
 call "%~f0" %* > "log\perbarui-bulanan-%STEMPEL%.txt" 2>&1
-exit /b %errorlevel%
+set "KODE=%errorlevel%"
+rem Di luar jaringan IPB jadwal mencoba lagi beberapa jam kemudian; cukup simpan catatan terakhir
+if "%KODE%"=="3" move /y "log\perbarui-bulanan-%STEMPEL%.txt" "log\di-luar-jaringan-ipb-terakhir.txt" >nul
+exit /b %KODE%
 
 :mulai
 echo PEMBARUAN BULANAN DATABASE LRI (%date% %time%)
@@ -41,8 +50,9 @@ if defined KERING (
 ) else (
   %PY% ambil_scopus.py
 )
+if errorlevel 3 if not errorlevel 4 goto :di_luar_jaringan
 if errorlevel 1 (
-  echo Langkah 1 gagal. Pastikan komputer tersambung ke jaringan atau VPN IPB.
+  echo Langkah 1 gagal. Pesan lengkapnya ada di atas.
   goto :gagal
 )
 
@@ -62,9 +72,19 @@ echo.
 if defined KERING (
   echo SELESAI. Pemeriksaan berhasil; tidak ada yang disimpan.
 ) else (
+  if not exist log mkdir log
+  > "log\selesai-%BULAN%.txt" echo %STEMPEL%
   echo SELESAI. Publikasi, metrik, dan topik di dashboard LRI sudah terbarui.
 )
 set "HASIL=0"
+goto :akhir
+
+:di_luar_jaringan
+echo.
+echo BELUM BISA. Komputer ini belum tersambung ke jaringan atau VPN IPB, jadi Scopus menolak.
+echo Tidak ada data yang berubah. Sambungkan VPN IPB lalu jalankan lagi; jadwal otomatis
+echo juga mencoba lagi beberapa jam kemudian.
+set "HASIL=3"
 goto :akhir
 
 :gagal

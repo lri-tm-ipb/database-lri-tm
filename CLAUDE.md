@@ -24,7 +24,7 @@ Status terkini dan tugas yang sedang berjalan:
 | `skrip/perbarui_topik.py` | Menempelkan publikasi 2023+ ke topik riset dengan model di `topik/`, lalu `simpan_topik`. Paket BERTopic dari `skrip/requirements-topik.txt` (versi dikunci) di `.venv` proyek |
 | `skrip/latih_topik.py` | Melatih ulang model topik dari database ke `topik/<model baru>`, dengan tabel nama untuk pakar (kolom `mirip_topik_lama`) |
 | `topik/` | Model BERTopic tersimpan (`<model>.pickle`, binary) dan tabel topiknya (`<model>.csv`: `topik_id;nama_topik_disepakati;kata_kunci`) |
-| `skrip/*.bat`, `skrip/BACA-SAYA.txt` | Klik dua kali untuk staf: `1-uji-coba`, `2-ambil-semua` (Scopus), `3-perbarui-bulanan` (Scopus lalu topik, dengan Python `.venv`; `/kering`, `/otomatis`), `4-pasang-jadwal-bulanan` (Task Scheduler). File `.bat` wajib CRLF |
+| `skrip/*.bat`, `skrip/BACA-SAYA.txt` | Klik dua kali untuk staf: `1-uji-coba`, `2-ambil-semua` (Scopus), `3-perbarui-bulanan` (Scopus lalu topik, dengan Python `.venv`; `/kering`, `/otomatis`; kode 3 = bukan jaringan IPB; penanda `log/selesai-<tahun-bulan>.txt`), `4-pasang-jadwal-bulanan` (Task Scheduler, tiap hari 07.00–19.00 tiap 3 jam sampai bulan itu berhasil). File `.bat` wajib CRLF |
 | `skrip/.env` | Rahasia: koneksi database dan kunci API. Jangan dibaca atau ditampilkan |
 | `tests/` | Uji lokal: PGlite dengan migrasi asli, tiruan layanan Google, server Scopus tiruan |
 | `README.md` | Panduan lengkap untuk manusia: A form kegiatan, B Scopus, C dashboard, D Sheet peneliti, E indikator kinerja |
@@ -179,7 +179,7 @@ python skrip/impor_peneliti.py file.xlsx --periode 2027 --sql impor.sql   # SQL 
 python -m http.server 8766 --directory dasbor   # lihat dashboard di http://localhost:8766
 
 cd tests && npm install && npm run uji       # 82 uji SQL + 19 Apps Script + 10 Sheet + 7 Rekap (Node 22+)
-cd tests && python uji_skrip.py              # 25 uji skrip Python (topik dengan model tiruan)
+cd tests && python uji_skrip.py              # 26 uji skrip Python (topik dengan model tiruan)
 ```
 
 Node.js 24 LTS terpasang di `C:\Program Files\nodejs` (22 Oktober 2026). Di Git Bash

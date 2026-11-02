@@ -90,6 +90,7 @@ class Dunia:
         self.tolak_metrics = set()   # author_id yang tidak berhak view METRICS
         self.tolak_author = False    # Author Retrieval ditolak untuk semua view
         self.semua_401 = False
+        self.di_luar_jaringan = False  # seperti 1 November 2026: metrik 401, pencarian 400 "service level"
         self.batasi_sekali = False   # 429 sementara sekali di permintaan pertama
         self.kuota = None            # jumlah permintaan sebelum kuota habis
         self.judul_khusus = {}       # eid -> judul (misalnya dengan tag markup)
@@ -142,6 +143,12 @@ class Penangan(BaseHTTPRequestHandler):
             return self.kirim(429, {}, {'X-RateLimit-Remaining': '999'})
         if DUNIA.semua_401:
             return self.kirim(401, tolak)
+        if DUNIA.di_luar_jaringan:
+            if u.path.startswith('/content/author/'):
+                return self.kirim(401, tolak)
+            return self.kirim(400, {'service-error': {'status': {
+                'statusCode': 'INVALID_INPUT',
+                'statusText': 'Exceeds the maximum number allowed for the service level'}}})
 
         sisa = {'X-RateLimit-Remaining': '19000'}
         if u.path.startswith('/content/author/author_id/'):
@@ -339,8 +346,21 @@ class UjiAlur(unittest.TestCase):
             kode, keluaran = jalankan_ambil()
         finally:
             DUNIA.semua_401 = False
-        self.assertEqual(kode, 1)
+        self.assertEqual(kode, ambil_scopus.KODE_AKSES_DITOLAK)
         self.assertIn('jaringan IPB atau VPN IPB', keluaran)
+        self.assertEqual(sql('select count(*) from public.publikasi')[0][0], 31)
+
+    def test_5b_di_luar_jaringan_ipb_berhenti_di_peneliti_pertama(self):
+        DUNIA.di_luar_jaringan = True
+        DUNIA.log.clear()
+        try:
+            kode, keluaran = jalankan_ambil()
+        finally:
+            DUNIA.di_luar_jaringan = False
+        self.assertEqual(kode, ambil_scopus.KODE_AKSES_DITOLAK)
+        self.assertIn('service level', keluaran)
+        self.assertIn('jaringan IPB atau VPN IPB', keluaran)
+        self.assertEqual(keluaran.count(': gagal ('), 1)   # tidak mencoba semua peneliti
         self.assertEqual(sql('select count(*) from public.publikasi')[0][0], 31)
 
     def test_6_kuota_habis_menyimpan_yang_sudah_diambil(self):

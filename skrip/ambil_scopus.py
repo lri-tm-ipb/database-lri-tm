@@ -34,6 +34,7 @@ import requests
 UKURAN_HALAMAN = {'COMPLETE': 25, 'STANDARD': 200}   # batas per halaman Scopus Search
 JEDA_DETIK = 0.15            # jarak antarpermintaan, supaya tidak terkena pembatasan
 MAKS_PERCOBAAN = 5
+KODE_AKSES_DITOLAK = 3       # kode keluar kalau Scopus menolak sejak peneliti pertama (bukan jaringan IPB)
 
 
 class GalatScopus(Exception):
@@ -81,6 +82,12 @@ class KlienScopus:
                 continue
             raise GalatScopus(r.status_code, pesan_galat(r))
         raise GalatScopus(429, 'Scopus terus membatasi permintaan; coba lagi beberapa menit lagi')
+
+
+def akses_ditolak(err):
+    """Scopus tidak mengenali komputer ini sebagai jaringan IPB. Di luar jaringan IPB, Scopus
+    Search menjawab 400 "Exceeds the maximum number allowed for the service level", bukan 401."""
+    return err.kode in (401, 403) or (err.kode == 400 and 'service level' in str(err.pesan).lower())
 
 
 def pesan_galat(r):
@@ -268,12 +275,12 @@ def main(argv=None):
             except GalatScopus as err:
                 ringkas['gagal'] += 1
                 print(f'{awal}: gagal ({err})')
-                if err.kode in (401, 403) and ringkas['berhasil'] == 0:
+                if akses_ditolak(err) and ringkas['berhasil'] == 0:
                     print(f'\nScopus menolak akses ({err.kode}). Periksa:\n'
-                          '  - SCOPUS_API_KEY sudah benar\n'
                           '  - komputer terhubung ke jaringan IPB atau VPN IPB,\n'
-                          '    atau SCOPUS_INSTTOKEN sudah diisi', file=sys.stderr)
-                    return 1
+                          '    atau SCOPUS_INSTTOKEN sudah diisi\n'
+                          '  - SCOPUS_API_KEY sudah benar', file=sys.stderr)
+                    return KODE_AKSES_DITOLAK
                 continue
 
             ringkas['berhasil'] += 1

@@ -36,14 +36,18 @@ Syarat: jaringan atau VPN IPB, dan Python 3.12. Saat pertama kali dijalankan, Py
 paket BERTopic dipasang di folder .venv (unduhan sekitar 2 GB, 10-20 menit, sekali saja).
 - Periksa dulu tanpa menyimpan: buka Command Prompt di folder ini, lalu ketik
     3-perbarui-bulanan.bat /kering
-- Jadwal otomatis tiap tanggal 1 pukul 07.00: klik dua kali 4-pasang-jadwal-bulanan.bat
-  sekali saja. Kalau komputer mati pada jam itu, pembaruan berjalan begitu komputer
-  menyala. Hasil tiap pembaruan tersimpan di folder log. Untuk menghapus jadwal:
+- Jadwal otomatis: klik dua kali 4-pasang-jadwal-bulanan.bat sekali saja. Pembaruan
+  dicoba tiap hari pukul 07.00 sampai 19.00 (tiap 3 jam) sampai berhasil sekali bulan
+  itu, lalu berhenti sampai bulan depan. Jadi kalau komputer mati atau belum di jaringan
+  IPB, pembaruan berjalan di kesempatan berikutnya. Hasil tiap pembaruan tersimpan di
+  folder log; selesai-<tahun-bulan>.txt berarti bulan itu sudah berhasil, dan
+  di-luar-jaringan-ipb-terakhir.txt berisi percobaan terakhir yang ditolak karena belum
+  di jaringan IPB. Untuk menghapus jadwal:
     4-pasang-jadwal-bulanan.bat /hapus
 
 KALAU MUNCUL PESAN
-- "Scopus menolak akses (401)": laptop belum di jaringan atau VPN IPB, atau kunci API
-  salah. Kalau tetap ditolak padahal sudah di jaringan IPB, hubungi Perpustakaan IPB.
+- "Scopus menolak akses (401)" atau "(400)" dengan "service level": laptop belum di
+  jaringan atau VPN IPB, atau kunci API salah. Tidak ada data yang berubah. Kalau tetap ditolak padahal sudah di jaringan IPB, hubungi Perpustakaan IPB.
 - "Kuota mingguan kunci API habis": jalankan lagi minggu depan.
 - "(tanpa abstrak)" atau "metrik profil dilewati": data lain tetap tersimpan.
 - "Tenant or user not found": di file .env, ganti "aws-1-" menjadi "aws-0-" pada

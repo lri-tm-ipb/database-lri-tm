@@ -90,8 +90,8 @@ E. Sheet Rekap Input LRI-TM → Rekap.gs (proyek Apps Script admin, tiap malam) 
 | `skrip/perbarui_topik.py`, `topik/` | Menempelkan publikasi ke 27 topik riset dengan model BERTopic di folder `topik/`, lalu menyimpannya ke database | Sejak 29 Oktober 2026 menggantikan `impor_topik.py` dan proyek `lri-tm-topik` di pembaruan bulanan |
 | `skrip/latih_topik.py` | Melatih ulang model topik dari publikasi di database, menulis model baru dan tabel nama topik untuk pakar | Diuji 29 Oktober 2026: mereproduksi model 27 topik |
 | `skrip/1-uji-coba.bat`, `skrip/2-ambil-semua.bat` | Menjalankan `ambil_scopus.py` di Windows dengan klik dua kali | |
-| `skrip/3-perbarui-bulanan.bat` | Pembaruan bulanan sekali klik: ambil Scopus, lalu perbarui topik riset. Pertama kali, memasang Python dan paket di folder `.venv`. `/kering` = periksa tanpa menyimpan, `/otomatis` = tanpa jeda, log ke `skrip/log/` | Diuji 29 Oktober 2026 |
-| `skrip/4-pasang-jadwal-bulanan.bat` | Memasang jadwal Task Scheduler: `3-perbarui-bulanan.bat /otomatis` tiap tanggal 1 pukul 07.00, jalan begitu komputer menyala kalau terlewat, juga saat memakai baterai. `/hapus` = hapus jadwal | Dipasang di laptop Haidar 27 Oktober 2026; belum di komputer LRI |
+| `skrip/3-perbarui-bulanan.bat` | Pembaruan bulanan sekali klik: ambil Scopus, lalu perbarui topik riset. Pertama kali, memasang Python dan paket di folder `.venv`. `/kering` = periksa tanpa menyimpan, `/otomatis` = tanpa jeda, log ke `skrip/log/`, dilewati kalau bulan itu sudah berhasil (`skrip/log/selesai-<tahun-bulan>.txt`). Di luar jaringan IPB berhenti di peneliti pertama dengan kode 3 | Dipakai sejak 2 November 2026 |
+| `skrip/4-pasang-jadwal-bulanan.bat` | Memasang jadwal Task Scheduler: `3-perbarui-bulanan.bat /otomatis` tiap hari pukul 07.00, diulang tiap 3 jam sampai 19.00, sampai pembaruan bulan itu berhasil sekali; jalan begitu komputer menyala kalau terlewat, juga saat memakai baterai. `/hapus` = hapus jadwal | Dipasang ulang di laptop Haidar 2 November 2026; belum di komputer LRI |
 | `skrip/BACA-SAYA.txt` | Petunjuk singkat untuk staf yang menjalankan pengambilan Scopus | |
 | `skrip/.env.contoh`, `skrip/requirements.txt`, `skrip/requirements-topik.txt` | Contoh pengaturan dan daftar paket Python (`requirements-topik.txt`: paket BERTopic dengan versi terkunci, untuk `.venv`) | |
 | `tests/` | Uji otomatis lokal, untuk pengembangan lanjutan | Opsional |
@@ -465,8 +465,8 @@ Langkah, di Command Prompt:
    butuh 10–20 menit, karena Python dan paket BERTopic dipasang di folder `.venv` (sekitar
    2 GB) dan model bahasa (sekitar 460 MB) diunduh. Berhasil kalau daftar 27 topik muncul
    dan tertulis "SELESAI. Pemeriksaan berhasil".
-5. Jalankan sungguhan sekali: klik dua kali `3-perbarui-bulanan.bat`, jangan pada tanggal 1
-   supaya tidak bersamaan dengan komputer lama. Berhasil kalau tertulis "SELESAI.
+5. Jalankan sungguhan sekali: klik dua kali `3-perbarui-bulanan.bat`, sebaiknya setelah
+   komputer lama selesai memperbarui bulan itu, supaya tidak berjalan bersamaan. Berhasil kalau tertulis "SELESAI.
    Publikasi, metrik, dan topik di dashboard LRI sudah terbarui" dan dashboard menampilkan
    data terbaru.
 
@@ -476,7 +476,9 @@ Setelah langkah 5, komputer baru siap sebagai cadangan. Pindahkan jadwal setelah
    dipakai sehari-hari. Di komputer lama, jalankan `4-pasang-jadwal-bulanan.bat /hapus`.
    Hanya satu komputer yang terjadwal: dua komputer yang berjalan bersamaan membuang kuota
    dan bisa saling tunggu di database. Berhasil kalau di Task Scheduler tugas "Pembaruan
-   Bulanan Database LRI" berstatus Ready, jadwal berikutnya tanggal 1 pukul 07.00.
+   Bulanan Database LRI" berstatus Ready, jadwal berikutnya pukul 07.00, 10.00, 13.00,
+   16.00, atau 19.00. Percobaan setelah pembaruan bulan itu berhasil langsung selesai tanpa
+   menghubungi Scopus.
 7. Saat serah terima akhir, buat kata sandi baru (B2), ganti kata sandinya di
    `DATABASE_URL` komputer baru, lalu ulangi langkah 4. Komputer lama otomatis tidak bisa
    menulis ke database lagi; hapus `skrip\.env` di sana.
@@ -490,6 +492,13 @@ Perubahan kode di GitHub diambil dengan `git pull` di `C:\LRI\database-lri-tm`.
 | `Gagal memasang paket Python` | Internet putus saat memasang paket | Jalankan lagi; paket yang sudah terpasang tidak diunduh ulang |
 | `File model topik tidak ditemukan` | Folder `topik` tidak lengkap | Jalankan `git pull` di `C:\LRI\database-lri-tm` |
 | `password authentication failed` | Kata sandi di `DATABASE_URL` salah atau sudah diganti | Salin ulang, atau buat kata sandi baru (B2) |
+
+**Kalau jadwal gagal.** Hasil tiap percobaan ada di `skrip\log`. Percobaan di luar jaringan
+IPB tidak mengubah data: catatannya hanya disimpan sebagai
+`skrip\log\di-luar-jaringan-ipb-terakhir.txt`, lalu jadwal mencoba lagi 3 jam kemudian.
+Pembaruan bulan itu sudah berhasil kalau ada `skrip\log\selesai-<tahun-bulan>.txt`, misalnya
+`selesai-2026-11.txt`. Untuk menjalankannya lagi bulan itu, klik dua kali
+`3-perbarui-bulanan.bat`; penanda tidak menghalangi jalan manual.
 
 Pesan lain ada di "Kalau ada masalah (skrip Scopus)" di bawah.
 
@@ -868,7 +877,7 @@ node uji_apps_script.mjs     # 19 uji: Code.gs → Edge Function → database, s
 node uji_sheet_peneliti.mjs  # 10 uji: Peneliti.gs → terima-peneliti → database
 node uji_rekap.mjs           # 7 uji: Rekap.gs → terima-rekap → database
 pip install -r ../skrip/requirements.txt
-python uji_skrip.py       # 25 uji: impor_peneliti.py, ambil_scopus.py, perbarui_topik.py, latih_topik.py (model tiruan)
+python uji_skrip.py       # 26 uji: impor_peneliti.py, ambil_scopus.py, perbarui_topik.py, latih_topik.py (model tiruan)
 ```
 
 `uji_apps_script.mjs`, `uji_sheet_peneliti.mjs`, dan `uji_rekap.mjs` menjalankan `Code.gs`,
