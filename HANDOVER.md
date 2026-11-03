@@ -565,8 +565,24 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
     `3-perbarui-bulanan.bat` hanya mau Python 3.12 dan membuat ulang `.venv` versi lain;
     README dan BACA-SAYA menyebut Python 3.12.10. Diuji dengan empat keadaan (`.venv` belum
     ada, 3.12, 3.10, tanpa 3.12).
-  - Langkah 1 (Scopus) dari laptop admin berhasil 3 November 09.56 (50 peneliti). Langkah 2
-    (topik) menunggu Python 3.12 terpasang di laptop admin; `topik_publikasi` tetap 777.
+  - Langkah 1 (Scopus) dari laptop admin berhasil 3 November 09.56 (50 peneliti). Setelah
+    Python 3.12.10 dipasang dan `git pull`, pembaruan penuh dari laptop admin berhasil:
+    Scopus 10.35 (50/50 peneliti, metrik 50, 1.934 publikasi berpenulis LRI diperbarui),
+    topik 10.37 (27 topik, 777 dari 778 publikasi 2023+; yang tidak bertopik satu "Note",
+    memang dilewati). Dashboard: data Scopus per 2026-11-03. Log pooler hari itu hanya
+    berisi satu "password authentication failed", yaitu uji dari laptop Haidar 10.05.
+    Laptop admin kini satu-satunya yang bisa menjalankan pembaruan bulanan.
+  - Panduan admin diperbarui 3 November (rev 43): status akses per 3 November; bagian pemicu
+    berisi tabel ketiga pemicu (`saatFormDikirim`, `prosesSemuaTertunda`,
+    `kirimRekapTerjadwal`, semuanya masih atas nama akun IPB Haidar), lima langkah
+    pemindahan, dan cara memastikannya lewat log Edge Functions; langkah 1 pemasangan
+    menyebut Python 3.12.10; langkah 4 menjelaskan `DATABASE_URL`; checklist serah terima
+    dicentang untuk yang sudah terbukti; tiga baris baru di tabel masalah. PDF di folder
+    proyek (`Panduan-Admin-LRI-TM.pdf`, tidak di-commit) diekspor ulang dari rev 43.
+  - Pemicu Apps Script berjalan di server Google, tidak butuh laptop. Per 3 November polanya
+    masih milik akun IPB Haidar: `terima-kegiatan` tiap 6 jam di menit ke-41, `terima-rekap`
+    sekitar 01.10. Tidak ada 401 di `terima-rekap`, jadi pemicu proyek Rekap lama di Gmail
+    sudah tidak mengirim.
 - **Saringan peneliti dan urutan publikasi** (3 November, permintaan Haidar): migrasi
   `20261103035534_publikasi_peneliti_urutan.sql` (lewat konektor atas izin Haidar) mengganti
   `dasbor.publikasi` dengan parameter tambahan `p_peneliti` (nama tanpa gelar) dan
