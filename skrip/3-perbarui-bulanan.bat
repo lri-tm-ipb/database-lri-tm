@@ -97,14 +97,26 @@ if not defined OTOMATIS pause
 exit /b %HASIL%
 
 :siapkan_python
+rem Model topik dilatih dengan Python 3.12. Dengan Python 3.13 ke atas, numba (dipakai UMAP)
+rem gagal saat menempelkan topik ("IndexError: pop from empty list"), jadi .venv harus 3.12.
 set PY="%VENV%\Scripts\python.exe"
+if exist "%VENV%\Scripts\python.exe" (
+  %PY% -c "import sys; sys.exit(sys.version_info[:2] != (3, 12))" >nul 2>nul
+  if errorlevel 1 (
+    echo Folder .venv memakai Python selain 3.12, jadi dibuat ulang...
+    rmdir /s /q "%VENV%"
+  )
+)
 if exist "%VENV%\Scripts\python.exe" goto :pasang_paket
-echo Menyiapkan Python di folder .venv (sekali saja)...
+echo Menyiapkan Python 3.12 di folder .venv (sekali saja)...
 py -3.12 -m venv "%VENV%" >nul 2>nul
-if not exist "%VENV%\Scripts\python.exe" python -m venv "%VENV%" >nul 2>nul
 if not exist "%VENV%\Scripts\python.exe" (
-  echo Python 3.12 tidak ditemukan.
-  echo Pasang Python 3.12 dari https://www.python.org/downloads/ dan centang "Add python.exe to PATH".
+  python -c "import sys; sys.exit(sys.version_info[:2] != (3, 12))" >nul 2>nul && python -m venv "%VENV%" >nul 2>nul
+)
+if not exist "%VENV%\Scripts\python.exe" (
+  echo Python 3.12 tidak ditemukan. Versi lain, misalnya 3.13 atau 3.14, tidak bisa dipakai.
+  echo Pasang Python 3.12.10 ^(Windows installer 64-bit^) dari
+  echo https://www.python.org/downloads/release/python-31210/ dan centang "Add python.exe to PATH".
   exit /b 1
 )
 :pasang_paket

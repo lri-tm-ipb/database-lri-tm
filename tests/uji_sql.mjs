@@ -584,7 +584,7 @@ await uji('anon bisa memanggil fungsi dasbor, tetapi tabel dan schema private te
     const r = await satu(`select has_function_privilege('anon', $1, 'execute') as boleh`, [f]);
     assert.equal(r.boleh, false, `anon bisa mengeksekusi ${f}`);
   }
-  const r = await satu(`select has_function_privilege('pengambil_scopus', 'dasbor.publikasi(text, smallint, smallint, text, integer, integer, smallint)', 'execute') as boleh`);
+  const r = await satu(`select has_function_privilege('pengambil_scopus', 'dasbor.publikasi(text, smallint, smallint, text, integer, integer, smallint, text, text)', 'execute') as boleh`);
   assert.equal(r.boleh, false);
 });
 await uji('tidak ada kolom terlarang; sitasi hanya per publikasi dan metrik profil', async () => {
@@ -652,6 +652,31 @@ await uji('daftar publikasi: urutan, penulis, topik, saringan, dan batas halaman
   assert.deepEqual([halaman.length, halaman[0].judul, Number(halaman[0].total)], [1, 'Biodiesel dari mikroalga', 3]);
   assert.equal((await dasbor('publikasi', null, null, null, null, 100000)).length, 3);
   assert.equal((await dasbor('publikasi', null, null, null, null, -5)).length, 1);
+});
+await uji('daftar publikasi: saring per peneliti, urut judul dan sitasi (migrasi 11)', async () => {
+  const daftar = async (peneliti, urutan, unit = null) =>
+    (await dasbor('publikasi', unit, null, null, null, 50, 0, null, peneliti, urutan)).map((p) => p.judul);
+  await db.query(`update public.publikasi set jumlah_sitasi = case scopus_eid
+    when '2-s2.0-D1' then 3 when '2-s2.0-D2' then 20 else null end where scopus_eid like '2-s2.0-D_'`);
+  try {
+    assert.deepEqual(await daftar('Dasbor Dua'), ['Efisiensi 50% pada reaktor', 'Kerja sama dua unit']);
+    assert.deepEqual(await daftar('Dasbor Satu', null, 'BIOTECH'), ['Biodiesel dari mikroalga', 'Kerja sama dua unit']);
+    assert.deepEqual(await daftar('Tidak Ada'), []);
+    assert.deepEqual(await daftar(null, 'judul'),
+      ['Biodiesel dari mikroalga', 'Efisiensi 50% pada reaktor', 'Kerja sama dua unit']);
+    // Sitasi terbanyak dulu; tanpa angka sitasi di akhir
+    assert.deepEqual(await daftar(null, 'sitasi'),
+      ['Kerja sama dua unit', 'Biodiesel dari mikroalga', 'Efisiensi 50% pada reaktor']);
+    assert.deepEqual(await daftar('Dasbor Dua', 'sitasi'), ['Kerja sama dua unit', 'Efisiensi 50% pada reaktor']);
+    // Nilai urutan lain = terbaru dulu, sama dengan sebelum migrasi
+    assert.deepEqual(await daftar(null, 'apa saja'), await daftar(null, null));
+    const r = await satu(`select count(*)::int as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'dasbor' and p.proname = 'publikasi'`);
+    assert.equal(r.n, 1, 'versi lama dasbor.publikasi masih ada');
+    await sebagaiAnon(() => db.query(`select * from dasbor.publikasi(p_peneliti => 'Dasbor Dua', p_urutan => 'sitasi')`));
+  } finally {
+    await db.query(`update public.publikasi set jumlah_sitasi = 7 where scopus_eid like '2-s2.0-D_'`);
+  }
 });
 await uji('peneliti: semua anggota periode, metrik terbaru, tanpa ID Scopus tetap tampil', async () => {
   const p = Object.fromEntries((await dasbor('peneliti')).map((r) => [r.nama_tanpa_gelar, r]));

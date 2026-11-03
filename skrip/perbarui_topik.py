@@ -37,7 +37,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from ambil_scopus import muat_env
+from ambil_scopus import PESAN_URL_DB_SALAH, muat_env, url_db_lengkap
 
 MODEL_BAWAAN = 'bertopic_lri_tm_scopus_2026_10'   # model 27 topik, dilatih 22 Oktober 2026
 FOLDER_TOPIK = Path(__file__).resolve().parent.parent / 'topik'
@@ -184,11 +184,17 @@ def main(argv=None):
     if not url_db:
         print('DATABASE_URL wajib diisi di file .env.', file=sys.stderr)
         return 2
+    if not url_db_lengkap(url_db):
+        print(PESAN_URL_DB_SALAH, file=sys.stderr)
+        return 2
 
     import psycopg
 
     try:
         baris = baca_publikasi(url_db, args.tahun_mulai)
+    except psycopg.ProgrammingError:   # alamat tidak bisa dibaca; pesan aslinya memuat isi alamat
+        print(PESAN_URL_DB_SALAH, file=sys.stderr)
+        return 2
     except psycopg.OperationalError as err:
         print(f'Tidak bisa terhubung ke database Supabase: {str(err).strip()}\n'
               'Periksa DATABASE_URL di file .env (petunjuknya sama dengan ambil_scopus.py).', file=sys.stderr)

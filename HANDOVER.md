@@ -1,6 +1,6 @@
 # Handover: data peneliti tiap pusat → Scopus → Supabase
 
-Diperbarui 29 Oktober 2026 oleh sesi Claude Code di laptop ini. Tugas 0–3 selesai
+Diperbarui 3 November 2026 oleh sesi Claude Code di laptop ini. Tugas 0–3 selesai
 (proyek topik sudah di-push, 27 topik sudah di Supabase). Tugas 4 tinggal konfirmasi
 empat ID ke pusat. Tugas 5 selesai: dashboard live di https://dasbor-lri-tm.netlify.app;
 tinggal ditempel di situs LRI. Tugas 7 (Google Sheet peneliti) selesai dan sudah dipakai:
@@ -15,9 +15,10 @@ dulu sebagai tabel di Supabase. Dashboard dibuat setelahnya.
 
 ## Sudah selesai
 
-- **Database.** 10 migrasi terpasang (ke-6 dan ke-7 dibuat 22 Oktober: `simpan_topik` dan
+- **Database.** 11 migrasi terpasang (ke-6 dan ke-7 dibuat 22 Oktober: `simpan_topik` dan
   `dasbor`; ke-8 `sheet_peneliti` dan ke-9 `rekap_indikator` 26 Oktober; ke-10
-  `daftar_publikasi_topik` 29 Oktober). Advisor keamanan (dicek 26 dan 29 Oktober) hanya berisi INFO `rls_enabled_no_policy` (disengaja) dan
+  `daftar_publikasi_topik` 29 Oktober; ke-11 `publikasi_peneliti_urutan` 3 November).
+  Advisor keamanan (dicek 26 dan 29 Oktober, 3 November) hanya berisi INFO `rls_enabled_no_policy` (disengaja) dan
   WARN `anon/authenticated_security_definer_function_executable` untuk 11 fungsi `dasbor`
   (pengecualian publik yang disetujui). WARN `pg_net` sudah hilang.
 - **Peneliti 2026.** 51 peneliti diimpor dari `Peneliti_Dosen_Pusat_Studi_LRITM_2026.xlsx`
@@ -549,6 +550,33 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   `6ae80edea1f85e3889ed08c6` dari folder `dasbor/` lewat konektor Netlify: halaman tayang
   sama dengan repositori (selain sisipan Netlify), `frame-ancestors` tetap, `skrip/.env`
   dan file lain proyek 404.
+- **Pemasangan di laptop admin (2–3 November, dikerjakan Haidar bersama admin).** Admin
+  membuat kata sandi `pengambil_scopus` sendiri; sejak itu kata sandi di laptop Haidar tidak
+  berlaku (dicek 3 November: `/kering` di laptop Haidar berhenti di "password authentication
+  failed"). Dua masalah ditemukan dan diperbaiki:
+  - `DATABASE_URL` diisi kata sandinya saja. psycopg lalu menampilkan isi `DATABASE_URL`
+    (termasuk kata sandi) di pesan galat, dan tangkapan layarnya terkirim ke chat; Haidar
+    disarankan membuat kata sandi baru sekali lagi. Perbaikan: ketiga skrip Python memeriksa
+    bentuk `DATABASE_URL` (`url_db_lengkap`, `PESAN_URL_DB_SALAH` di `ambil_scopus.py`) dan
+    menangkap `psycopg.ProgrammingError` tanpa menampilkan isinya; `.env.contoh` kini berisi
+    alamat lengkap dengan `KATA_SANDI`; `.env` ber-BOM tetap terbaca (`utf-8-sig`).
+  - Langkah topik gagal (`IndexError: pop from empty list` dari numba) karena `.venv` dibuat
+    dengan Python 3.13: `.bat` lama diam-diam memakai `python` versi apa pun. Perbaikan:
+    `3-perbarui-bulanan.bat` hanya mau Python 3.12 dan membuat ulang `.venv` versi lain;
+    README dan BACA-SAYA menyebut Python 3.12.10. Diuji dengan empat keadaan (`.venv` belum
+    ada, 3.12, 3.10, tanpa 3.12).
+  - Langkah 1 (Scopus) dari laptop admin berhasil 3 November 09.56 (50 peneliti). Langkah 2
+    (topik) menunggu Python 3.12 terpasang di laptop admin; `topik_publikasi` tetap 777.
+- **Saringan peneliti dan urutan publikasi** (3 November, permintaan Haidar): migrasi
+  `20261103035534_publikasi_peneliti_urutan.sql` (lewat konektor atas izin Haidar) mengganti
+  `dasbor.publikasi` dengan parameter tambahan `p_peneliti` (nama tanpa gelar) dan
+  `p_urutan` (`judul` A–Z, `sitasi` terbanyak dulu, kosong = terbaru). Kolom keluaran sama;
+  md5 isi fungsi sama dengan PGlite lokal; `service_role` dan `pengambil_scopus` tidak bisa
+  menjalankannya; Security Advisor tidak bertambah. Dashboard: pilihan peneliti (yang punya
+  publikasi, ikut unit), pilihan urutan (bertahan saat unit diganti), nama di tabel Peneliti
+  bisa diklik. Jawaban lama yang datang belakangan kini dibuang (`permintaan.pub/keg`),
+  karena di situs live dua perubahan cepat sempat menampilkan urutan yang salah. Deploy
+  `6ae95c7cffb0266c8556f61f`; dicek di situs live, `frame-ancestors` tetap, file lain 404.
 - **Rencana pemindahan sheet Peneliti** (sama, dengan tiga beda): `Peneliti.gs` menempel
   di sheet sehingga ikut tersalin, tetapi Properti skrip (URL, token, periode) tidak, jadi
   Atur koneksi diulang; akses tetap "Dibatasi" dengan Editor satu per satu (akun IPB

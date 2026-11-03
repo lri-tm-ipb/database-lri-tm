@@ -152,6 +152,9 @@
   select { max-width: 100%; }
   button { cursor: pointer; }
   button:disabled { opacity: 0.4; cursor: default; }
+  /* Nama peneliti yang bisa diklik: tampil seperti tautan, bukan tombol */
+  button.tautan-teks { padding: 0; border: 0; background: none; color: var(--series-1); font-size: inherit;
+                       text-align: left; text-decoration: underline; text-underline-offset: 2px; }
 
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--gridline); vertical-align: top; }
@@ -297,7 +300,8 @@
     <h2><svg class="ikon" aria-hidden="true"><use href="#i-peneliti"/></svg>Peneliti</h2>
     <p class="hint">
       Metrik profil Scopus tiap peneliti (h-index, jumlah dokumen, dan jumlah sitasi profil).
-      Peneliti yang belum punya profil Scopus tetap ditampilkan. Klik judul kolom untuk mengurutkan.
+      Peneliti yang belum punya profil Scopus tetap ditampilkan. Klik judul kolom untuk mengurutkan,
+      atau klik nama untuk melihat daftar publikasinya.
     </p>
     <div class="table-scroll">
       <table id="tabel-peneliti">
@@ -317,12 +321,18 @@
     <p class="catatan">Sumber metrik: profil penulis di Scopus (Elsevier).</p>
   </section>
 
-  <section class="card">
+  <section class="card" id="kartu-publikasi">
     <h2><svg class="ikon" aria-hidden="true"><use href="#i-dokumen"/></svg>Publikasi</h2>
     <div class="kontrol">
       <input type="search" id="cari-publikasi" placeholder="Cari judul atau nama jurnal" aria-label="Cari publikasi">
       <select id="pilih-tahun" aria-label="Tahun"><option value="">Semua tahun</option></select>
       <select id="pilih-topik" aria-label="Topik"><option value="">Semua topik</option></select>
+      <select id="pilih-peneliti" aria-label="Peneliti"><option value="">Semua peneliti</option></select>
+      <select id="pilih-urutan" aria-label="Urutan">
+        <option value="">Urutkan: terbaru</option>
+        <option value="judul">Urutkan: judul A–Z</option>
+        <option value="sitasi">Urutkan: sitasi terbanyak</option>
+      </select>
     </div>
     <p class="hint" id="info-publikasi"></p>
     <div class="table-scroll">
@@ -389,7 +399,7 @@ const keadaan = {
   unit: '', ringkasan: null, daftarUnit: [], perTahun: [], topik: [], peneliti: [],
   indikator: undefined, indikatorUnit: [],   // undefined = belum dimuat, null = gagal dimuat
   urutPeneliti: { kunci: 'nama_tanpa_gelar', naik: true },
-  pub: { halaman: 0, cari: '', tahun: '', topik: '' },
+  pub: { halaman: 0, cari: '', tahun: '', topik: '', peneliti: '', urutan: '' },
   keg: { halaman: 0, cari: '', jenis: '' },
 };
 
@@ -658,7 +668,9 @@ function gambarPeneliti() {
   });
   document.querySelector('#tabel-peneliti tbody').innerHTML = urut.map((p) => `
     <tr>
-      <td>${esc(p.nama)}</td>
+      <td>${Number(p.jumlah_publikasi) > 0
+        ? `<button type="button" class="tautan-teks" data-peneliti="${esc(p.nama_tanpa_gelar)}">${esc(p.nama)}</button>`
+        : esc(p.nama)}</td>
       <td>${p.unit.map((k) => esc(namaUnit(k))).join(', ')}</td>
       <td class="angka">${angka(p.jumlah_publikasi)}</td>
       <td class="angka">${angka(p.publikasi_sejak_2023)}</td>
@@ -672,14 +684,21 @@ function gambarPeneliti() {
 }
 
 // ---------------------------------------------------------------- publikasi
+// Nomor permintaan terakhir per daftar. Kalau saringan diganti cepat, jawaban yang lebih
+// lama bisa datang belakangan; jawaban itu dibuang supaya tidak menimpa hasil terbaru.
+const permintaan = { pub: 0, keg: 0 };
+
 async function muatPublikasi() {
-  const { halaman, cari, tahun, topik } = keadaan.pub;
+  const nomor = ++permintaan.pub;
+  const { halaman, cari, tahun, topik, peneliti, urutan } = keadaan.pub;
   $('tabel-publikasi').innerHTML = '<tr><td colspan="5" class="kosong">Memuat…</td></tr>';
   try {
     const baris = await rpc('publikasi', {
       p_unit: keadaan.unit, p_tahun: tahun, p_topik: topik, p_cari: cari,
+      p_peneliti: peneliti, p_urutan: urutan,
       p_batas: PER_HALAMAN, p_mulai: halaman * PER_HALAMAN,
     });
+    if (nomor !== permintaan.pub) return;
     const total = baris.length ? Number(baris[0].total) : 0;
     $('tabel-publikasi').innerHTML = baris.map((p) => {
       const judul = p.tautan_scopus
@@ -702,6 +721,7 @@ async function muatPublikasi() {
     $('pub-sebelum').disabled = halaman === 0;
     $('pub-berikut').disabled = halaman + 1 >= halamanTotal;
   } catch (err) {
+    if (nomor !== permintaan.pub) return;
     $('tabel-publikasi').innerHTML = '<tr><td colspan="5" class="kosong">Gagal memuat.</td></tr>';
     tampilkanGalat(err);
   }
@@ -715,11 +735,27 @@ function isiPilihanPublikasi() {
   const topik = [...keadaan.topik].sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
   $('pilih-topik').innerHTML = '<option value="">Semua topik</option>' +
     topik.map((t) => `<option value="${t.nomor}">${esc(t.nama)}</option>`).join('');
-  keadaan.pub = { halaman: 0, cari: $('cari-publikasi').value.trim(), tahun: '', topik: '' };
+  const peneliti = keadaan.peneliti.filter((p) => Number(p.jumlah_publikasi) > 0)
+    .sort((a, b) => a.nama_tanpa_gelar.localeCompare(b.nama_tanpa_gelar, 'id'));
+  $('pilih-peneliti').innerHTML = '<option value="">Semua peneliti</option>' +
+    peneliti.map((p) => `<option value="${esc(p.nama_tanpa_gelar)}">${esc(p.nama_tanpa_gelar)}</option>`).join('');
+  // Urutan dipertahankan saat unit diganti; saringan lain kembali ke semua
+  keadaan.pub = { halaman: 0, cari: $('cari-publikasi').value.trim(), tahun: '', topik: '', peneliti: '',
+                  urutan: $('pilih-urutan').value };
+}
+
+// Klik nama di tabel peneliti: daftar publikasi disaring ke peneliti itu
+function lihatPublikasiPeneliti(nama) {
+  $('pilih-peneliti').value = nama;
+  keadaan.pub.peneliti = nama;
+  keadaan.pub.halaman = 0;
+  muatPublikasi();
+  $('kartu-publikasi').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ---------------------------------------------------------------- kegiatan
 async function muatKegiatan() {
+  const nomor = ++permintaan.keg;
   const { halaman, cari, jenis } = keadaan.keg;
   $('tabel-kegiatan').innerHTML = '<tr><td colspan="6" class="kosong">Memuat…</td></tr>';
   try {
@@ -727,6 +763,7 @@ async function muatKegiatan() {
       p_unit: keadaan.unit, p_jenis: jenis, p_cari: cari,
       p_batas: PER_HALAMAN, p_mulai: halaman * PER_HALAMAN,
     });
+    if (nomor !== permintaan.keg) return;
     const total = baris.length ? Number(baris[0].total) : 0;
     $('tabel-kegiatan').innerHTML = baris.map((k) => `<tr>
         <td class="angka">${tanggal(k.tanggal, 'short')}</td>
@@ -742,6 +779,7 @@ async function muatKegiatan() {
     $('keg-sebelum').disabled = halaman === 0;
     $('keg-berikut').disabled = halaman + 1 >= halamanTotal;
   } catch (err) {
+    if (nomor !== permintaan.keg) return;
     $('tabel-kegiatan').innerHTML = '<tr><td colspan="6" class="kosong">Gagal memuat.</td></tr>';
     tampilkanGalat(err);
   }
@@ -810,12 +848,18 @@ document.querySelectorAll('#tabel-peneliti th.urut').forEach((th) => th.addEvent
   else { u.kunci = th.dataset.kunci; u.naik = th.dataset.kunci === 'nama_tanpa_gelar'; }
   gambarPeneliti();
 }));
+document.querySelector('#tabel-peneliti tbody').addEventListener('click', (e) => {
+  const tombol = e.target.closest('button[data-peneliti]');
+  if (tombol) lihatPublikasiPeneliti(tombol.dataset.peneliti);
+});
 
 $('cari-publikasi').addEventListener('input', tundaKetik((e) => {
   keadaan.pub.cari = e.target.value.trim(); keadaan.pub.halaman = 0; muatPublikasi();
 }));
 $('pilih-tahun').addEventListener('change', (e) => { keadaan.pub.tahun = e.target.value; keadaan.pub.halaman = 0; muatPublikasi(); });
 $('pilih-topik').addEventListener('change', (e) => { keadaan.pub.topik = e.target.value; keadaan.pub.halaman = 0; muatPublikasi(); });
+$('pilih-peneliti').addEventListener('change', (e) => { keadaan.pub.peneliti = e.target.value; keadaan.pub.halaman = 0; muatPublikasi(); });
+$('pilih-urutan').addEventListener('change', (e) => { keadaan.pub.urutan = e.target.value; keadaan.pub.halaman = 0; muatPublikasi(); });
 $('pub-sebelum').addEventListener('click', () => { keadaan.pub.halaman--; muatPublikasi(); });
 $('pub-berikut').addEventListener('click', () => { keadaan.pub.halaman++; muatPublikasi(); });
 

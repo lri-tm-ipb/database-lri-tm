@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -382,6 +383,28 @@ class UjiAlur(unittest.TestCase):
         self.assertEqual(kode, 2)
         self.assertIn('wajib diisi', galat.getvalue())
 
+    def test_7b_url_db_bukan_alamat_tidak_ditampilkan(self):
+        # Kata sandi saja (bukan alamat), alamat yang tidak bisa dibaca psycopg, contoh yang belum diganti
+        for url, rahasia in [('0123abcdrahasia', '0123abcdrahasia'),
+                             ('postgresql://pengambil_scopus.x:rah%ZZsia@127.0.0.1:1/postgres', 'rah%ZZsia'),
+                             ('postgresql://pengambil_scopus.x:KATA_SANDI@127.0.0.1:1/postgres', '127.0.0.1:1')]:
+            with self.subTest(url=url):
+                keluar, galat = io.StringIO(), io.StringIO()
+                with mock.patch.dict(os.environ, {'DATABASE_URL': url, 'SCOPUS_API_KEY': 'kunci-uji'}), \
+                        redirect_stdout(keluar), redirect_stderr(galat):
+                    kode = ambil_scopus.main([])
+                self.assertEqual(kode, 2)
+                self.assertIn('bukan alamat database yang lengkap', galat.getvalue())
+                self.assertNotIn(rahasia, keluar.getvalue() + galat.getvalue())
+
+    def test_7c_env_tersimpan_dengan_bom(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ):
+            path = Path(tmp) / '.env'
+            path.write_text('DATABASE_URL=postgresql://a:b@c/d\n', encoding='utf-8-sig')
+            os.environ.pop('DATABASE_URL', None)
+            ambil_scopus.muat_env(path)
+            self.assertEqual(os.environ.get('DATABASE_URL'), 'postgresql://a:b@c/d')
+
     def test_8_metrik_ditolak_publikasi_tetap_diambil(self):
         DUNIA.tolak_author = True
         DUNIA.publikasi['22222222'] = ['2-s2.0-B01']
@@ -551,6 +574,15 @@ class UjiPerbaruiTopik(unittest.TestCase):
             kode = perbarui_topik.main(['--folder-topik', str(self.folder), '--model', 'tidak_ada', '--kering'])
         self.assertEqual(kode, 2)
         self.assertIn('File model topik tidak ditemukan', galat.getvalue())
+
+    def test_6b_url_db_bukan_alamat_tidak_ditampilkan(self):
+        keluar, galat = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, {'DATABASE_URL': '0123abcdrahasia'}), \
+                redirect_stdout(keluar), redirect_stderr(galat):
+            kode = perbarui_topik.main(['--folder-topik', str(self.folder), '--model', 'uji_topik', '--kering'])
+        self.assertEqual(kode, 2)
+        self.assertIn('bukan alamat database yang lengkap', galat.getvalue())
+        self.assertNotIn('0123abcdrahasia', keluar.getvalue() + galat.getvalue())
 
     def test_7_model_bawaan_ada_di_repositori(self):
         topik = perbarui_topik.baca_topik(perbarui_topik.FOLDER_TOPIK / f'{perbarui_topik.MODEL_BAWAAN}.csv')

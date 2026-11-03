@@ -11,7 +11,7 @@ Status terkini dan tugas yang sedang berjalan:
 
 | Path | Isi |
 |---|---|
-| `supabase/migrations/` | 10 migrasi, semuanya sudah terpasang di proyek Supabase |
+| `supabase/migrations/` | 11 migrasi, semuanya sudah terpasang di proyek Supabase |
 | `dasbor/index.html` | Dashboard publik (HTML + Plotly), membaca schema `dasbor` lewat Data API |
 | `supabase/functions/terima-kegiatan/` | Edge Function penerima Google Form (terpasang) |
 | `supabase/functions/terima-peneliti/` | Edge Function penerima Google Sheet peneliti (terpasang) |
@@ -178,8 +178,8 @@ python skrip/impor_peneliti.py file.xlsx --periode 2027 --sql impor.sql   # SQL 
 
 python -m http.server 8766 --directory dasbor   # lihat dashboard di http://localhost:8766
 
-cd tests && npm install && npm run uji       # 82 uji SQL + 19 Apps Script + 10 Sheet + 7 Rekap (Node 22+)
-cd tests && python uji_skrip.py              # 26 uji skrip Python (topik dengan model tiruan)
+cd tests && npm install && npm run uji       # 83 uji SQL + 19 Apps Script + 10 Sheet + 7 Rekap (Node 22+)
+cd tests && python uji_skrip.py              # 29 uji skrip Python (topik dengan model tiruan)
 ```
 
 Node.js 24 LTS terpasang di `C:\Program Files\nodejs` (22 Oktober 2026). Di Git Bash

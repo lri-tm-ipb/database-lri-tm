@@ -449,8 +449,11 @@ Siapkan dulu:
 
 Langkah, di Command Prompt:
 
-1. Pasang Python 3.12 dari https://www.python.org/downloads/ (centang **Add python.exe to
-   PATH**) dan Git dari https://git-scm.com. Berhasil kalau `py -3.12 --version` dan
+1. Pasang Python 3.12.10 (Windows installer 64-bit) dari
+   https://www.python.org/downloads/release/python-31210/ (centang **Add python.exe to
+   PATH**) dan Git dari https://git-scm.com. Harus 3.12: dengan 3.13 ke atas langkah topik
+   gagal ("IndexError: pop from empty list"), karena model dilatih dengan 3.12 dan paketnya
+   dikunci untuk versi itu. Berhasil kalau `py -3.12 --version` dan
    `git --version` menampilkan versinya.
 2. Ambil kode. Perintah ini mengunduh seluruh folder proyek, termasuk model topik; file
    rahasia tidak ikut. Saat pertama kali, jendela login GitHub muncul.
@@ -463,8 +466,9 @@ Langkah, di Command Prompt:
    `select private.atur_kata_sandi_pengambil_scopus();` dan salin hasilnya. Hanya tampil
    sekali, dan kata sandi lama langsung tidak berlaku, jadi kerjakan langkah 3–5 di hari
    yang sama.
-4. Isi pengaturan: `DATABASE_URL` (contoh alamat di file itu, dengan `KATA_SANDI` diganti
-   kata sandi dari langkah 3) dan `SCOPUS_API_KEY`, lalu simpan.
+4. Isi pengaturan: `DATABASE_URL` diisi alamat lengkap yang dicontohkan di file itu
+   (`postgresql://pengambil_scopus...`), dengan hanya kata `KATA_SANDI` yang diganti kata
+   sandi dari langkah 3; `SCOPUS_API_KEY` diisi kunci API. Simpan dengan Ctrl+S.
    ```bat
    cd /d C:\LRI\database-lri-tm\skrip
    copy .env.contoh .env
@@ -490,11 +494,13 @@ saat akun Windows itu login. Hanya satu komputer yang boleh terjadwal.
 
 | Pesan | Penyebab | Solusi |
 |---|---|---|
-| `'py' is not recognized` atau `Python 3.12 tidak ditemukan` | Python 3.12 belum terpasang atau tidak masuk PATH | Pasang ulang Python 3.12 dan centang **Add python.exe to PATH** |
+| `'py' is not recognized` atau `Python 3.12 tidak ditemukan` | Python 3.12 belum terpasang atau tidak masuk PATH | Pasang ulang Python 3.12.10 dan centang **Add python.exe to PATH** |
+| `IndexError: pop from empty list` di langkah topik (dari `numba`) | Folder `.venv` dibuat dengan Python 3.13 ke atas | Pasang Python 3.12.10, lalu jalankan lagi; `.venv` versi lain kini dibuat ulang otomatis |
 | `Repository not found` saat clone | Akun GitHub belum anggota `lri-tm-ipb` | Terima undangan di https://github.com/orgs/lri-tm-ipb/invitation |
 | `Gagal memasang paket Python` | Internet putus saat memasang paket | Jalankan lagi; paket yang sudah terpasang tidak diunduh ulang |
 | `File model topik tidak ditemukan` | Folder `topik` tidak lengkap | Jalankan `git pull` di `C:\LRI\database-lri-tm` |
 | `password authentication failed` | Kata sandi di `DATABASE_URL` salah atau sudah diganti | Salin ulang, atau buat kata sandi baru (B2) |
+| `DATABASE_URL di file .env bukan alamat database yang lengkap` | Yang ditempel hanya kata sandinya | Pakai alamat lengkap dari `.env.contoh`, ganti hanya bagian `KATA_SANDI` |
 
 **Catatan di `skrip\log`.** Hasil tiap pembaruan lewat jadwal (`/otomatis`) ada di folder ini. Percobaan di luar jaringan
 IPB tidak mengubah data: catatannya hanya disimpan sebagai
@@ -576,7 +582,7 @@ setelah daftar peneliti tahun baru diimpor, atau setelah ada kiriman form kegiat
 | `ringkasan()` | Angka utama: peneliti, peneliti berprofil Scopus, publikasi, rentang tahun, tanggal data, topik, kegiatan |
 | `unit()` | Per unit: peneliti, peneliti berprofil Scopus, publikasi, kegiatan |
 | `publikasi_per_tahun()` | Jumlah publikasi per unit per tahun, plus baris `SEMUA` |
-| `publikasi(p_unit, p_tahun, p_topik, p_cari, p_batas, p_mulai)` | Daftar publikasi dengan tautan Scopus dan sitasi per publikasi, maksimal 100 baris per panggilan |
+| `publikasi(p_unit, p_tahun, p_topik, p_cari, p_batas, p_mulai, p_peneliti, p_urutan)` | Daftar publikasi dengan tautan Scopus dan sitasi per publikasi, maksimal 100 baris per panggilan. `p_peneliti` = nama tanpa gelar; `p_urutan` = `judul` (A–Z), `sitasi` (terbanyak dulu), atau kosong (terbaru dulu) |
 | `peneliti(p_unit)` | Semua peneliti periode itu, dengan metrik profil Scopus terbaru |
 | `topik(p_unit)`, `tren_topik(p_unit)` | Topik riset dan trennya per tahun |
 | `kegiatan(p_unit, p_jenis, p_tahun, p_cari, p_batas, p_mulai)`, `kegiatan_per_bulan(p_unit)` | Kegiatan dari form dan rekap per bulan |
@@ -875,12 +881,12 @@ Membutuhkan Node.js 22 atau lebih baru, dan Python 3.10 atau lebih baru.
 cd tests
 npm install
 npm run uji                  # keempat uji Node di bawah
-node uji_sql.mjs             # 82 uji: tabel, keamanan, token, validasi, peneliti, Scopus, topik, dasbor, Sheet peneliti, rekap
+node uji_sql.mjs             # 83 uji: tabel, keamanan, token, validasi, peneliti, Scopus, topik, dasbor, Sheet peneliti, rekap
 node uji_apps_script.mjs     # 19 uji: Code.gs → Edge Function → database, semuanya lokal
 node uji_sheet_peneliti.mjs  # 10 uji: Peneliti.gs → terima-peneliti → database
 node uji_rekap.mjs           # 7 uji: Rekap.gs → terima-rekap → database
 pip install -r ../skrip/requirements.txt
-python uji_skrip.py       # 26 uji: impor_peneliti.py, ambil_scopus.py, perbarui_topik.py, latih_topik.py (model tiruan)
+python uji_skrip.py       # 29 uji: impor_peneliti.py, ambil_scopus.py, perbarui_topik.py, latih_topik.py (model tiruan)
 ```
 
 `uji_apps_script.mjs`, `uji_sheet_peneliti.mjs`, dan `uji_rekap.mjs` menjalankan `Code.gs`,

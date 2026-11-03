@@ -55,8 +55,12 @@ KALAU MUNCUL PESAN
 - "Tenant or user not found": di file .env, ganti "aws-1-" menjadi "aws-0-" pada
   baris DATABASE_URL (atau sebaliknya), simpan, lalu jalankan lagi.
 - "password authentication failed": tunggu satu menit lalu jalankan lagi.
-- "Python tidak ditemukan": pasang Python dari https://www.python.org/downloads/ dan
-  centang "Add python.exe to PATH" saat memasang.
+- "Python 3.12 tidak ditemukan": pasang Python 3.12.10 (Windows installer 64-bit) dari
+  https://www.python.org/downloads/release/python-31210/ dan centang "Add python.exe to
+  PATH" saat memasang. Versi yang lebih baru (3.13, 3.14) tidak bisa dipakai, karena
+  langkah topik gagal ("IndexError: pop from empty list").
+- "DATABASE_URL di file .env bukan alamat database yang lengkap": baris DATABASE_URL
+  harus berisi alamat lengkap seperti di .env.contoh; yang diganti hanya KATA_SANDI.
 
 MENJALANKAN DARI ANACONDA PROMPT ATAU TERMINAL
 Buka terminal di folder ini (di File Explorer: klik kanan di dalam folder ->

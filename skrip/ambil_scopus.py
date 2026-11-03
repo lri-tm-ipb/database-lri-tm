@@ -195,10 +195,25 @@ def ambil_publikasi(klien, author_ids, tahun_mulai=None):
     return [], None
 
 
+PESAN_URL_DB_SALAH = (
+    'DATABASE_URL di file .env bukan alamat database yang lengkap. Isinya sengaja tidak\n'
+    'ditampilkan karena memuat kata sandi. Bentuk yang benar, dalam satu baris:\n'
+    '  DATABASE_URL=postgresql://pengambil_scopus.jqwuaepryecrlpvarldb:KATA_SANDI@'
+    'aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require\n'
+    'dengan KATA_SANDI diganti kata sandi dari Supabase (README bagian B2), bukan kata sandi saja.')
+
+
+def url_db_lengkap(url):
+    # Kalau bukan alamat, pesan galat psycopg memuat isinya (bisa kata sandi), jadi dicek dulu.
+    # KATA_SANDI = contoh dari .env.contoh yang belum diganti.
+    return url.startswith(('postgresql://', 'postgres://')) and '@' in url and ':KATA_SANDI@' not in url
+
+
 def muat_env(path):
     if not path.exists():
         return
-    for baris in path.read_text(encoding='utf-8').splitlines():
+    # utf-8-sig: Notepad lama menyimpan dengan BOM, yang menempel di nama kunci pertama
+    for baris in path.read_text(encoding='utf-8-sig').splitlines():
         baris = baris.strip()
         if baris and not baris.startswith('#') and '=' in baris:
             k, v = baris.split('=', 1)
@@ -218,6 +233,9 @@ def main(argv=None):
     if not url_db or not kunci:
         print('DATABASE_URL dan SCOPUS_API_KEY wajib diisi di file .env (lihat .env.contoh).', file=sys.stderr)
         return 2
+    if not url_db_lengkap(url_db):
+        print(PESAN_URL_DB_SALAH, file=sys.stderr)
+        return 2
 
     import psycopg
     klien = KlienScopus(kunci, os.environ.get('SCOPUS_INSTTOKEN') or None,
@@ -228,6 +246,9 @@ def main(argv=None):
 
     try:
         conn = psycopg.connect(url_db, autocommit=True, prepare_threshold=None)
+    except psycopg.ProgrammingError:   # alamat tidak bisa dibaca; pesan aslinya memuat isi alamat
+        print(PESAN_URL_DB_SALAH, file=sys.stderr)
+        return 2
     except psycopg.OperationalError as err:
         print(f'Tidak bisa terhubung ke database Supabase: {str(err).strip()}\n\n'
               'Periksa DATABASE_URL di file .env:\n'
