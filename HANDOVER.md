@@ -1,12 +1,14 @@
 # Handover: data peneliti tiap pusat → Scopus → Supabase
 
-Diperbarui 3 November 2026 oleh sesi Claude Code di laptop ini. Tugas 0–3 selesai
-(proyek topik sudah di-push, 27 topik sudah di Supabase). Tugas 4 tinggal konfirmasi
-empat ID ke pusat. Tugas 5 selesai: dashboard live di https://dasbor-lri-tm.netlify.app;
-tinggal ditempel di situs LRI. Tugas 7 (Google Sheet peneliti) selesai dan sudah dipakai:
-kiriman pertama 26 Oktober, 52 baris sesuai. Tugas 8 (Rekap Input LRI-TM ke dashboard)
-selesai dan tampil di dashboard; tinggal memastikan pemicu harian dan mengubah teks Petunjuk. Sisa pekerjaan Haidar ada di
-"6. Berikutnya".
+Diperbarui 9 November 2026 oleh sesi Claude Code di laptop Haidar. **Proyek sudah
+diserahkan ke admin LRI** (`lri_tech@apps.ipb.ac.id`) dan berjalan dari laptop admin: admin
+memiliki Supabase, GitHub, form kegiatan, sheet Peneliti, dan sheet Rekap, dan pembaruan
+bulanan Scopus dan topik dijalankan manual dari laptop admin (pertama 3 November). Tugas 0–3
+selesai. Tugas 4 tinggal konfirmasi empat ID ke pusat. Tugas 5 selesai: dashboard live di
+https://dasbor-lri-tm.netlify.app; tinggal ditempel di situs LRI. Tugas 7 (Google Sheet
+peneliti) dan Tugas 8 (Rekap Input LRI-TM, kiriman otomatis tiap malam) berjalan. Sisa
+serah terima (pemicu Apps Script masih dari akun IPB Haidar, token dibuat ulang, Netlify)
+ada di "6. Berikutnya".
 
 ## Tujuan
 
@@ -325,8 +327,9 @@ Selesai 26 Oktober (database dan Edge Function **sudah terpasang**, dashboard be
   dengan `data_indikator`, rata-rata 68,39%, dana tidak ada.
 
 Langkah tersisa:
-1. Pastikan pemicu harian terpasang (`pasangPemicuRekap`). Bukti: `max(diambil_pada)` di
-   `rekap_baris` berganti setelah pukul 01.00 WIB.
+1. ~~Pastikan pemicu harian terpasang~~ Berjalan: `terima-rekap` dipanggil tiap malam
+   sekitar 01.10 WIB (dicek 2, 3, dan 9 November; `rekap_baris` 380 baris). Pemicunya masih
+   milik akun IPB Haidar; lihat "6. Berikutnya".
 2. ~~Deploy ulang dashboard~~ Selesai 26 Oktober atas izin Haidar (deploy
    `6adedfd871d8e0eb8198e8f4`, dari folder `dasbor/` lewat konektor Netlify). Dicek di
    https://dasbor-lri-tm.netlify.app: bagian indikator tampil (13 indikator, rata-rata
@@ -583,6 +586,12 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
     masih milik akun IPB Haidar: `terima-kegiatan` tiap 6 jam di menit ke-41, `terima-rekap`
     sekitar 01.10. Tidak ada 401 di `terima-rekap`, jadi pemicu proyek Rekap lama di Gmail
     sudah tidak mengirim.
+- **Serah terima selesai (9 November, kata Haidar: "project sudah di handover, dan sudah
+  berjalan dengan baik di laptop admin").** Dicek 9 November dari database: Scopus terakhir
+  3 November 10.35 (laptop admin), Rekap tiap malam 01.10 (380 baris), sinyal form tiap
+  6 jam, 51 peneliti aktif, 0 kegiatan (form belum pernah diisi). Pola pemicu masih sama
+  seperti sejak 27 Oktober (menit ke-41 dan 01.10), jadi kemungkinan besar pemicu Apps Script
+  belum dipindah ke akun admin.
 - **Saringan peneliti dan urutan publikasi** (3 November, permintaan Haidar): migrasi
   `20261103035534_publikasi_peneliti_urutan.sql` (lewat konektor atas izin Haidar) mengganti
   `dasbor.publikasi` dengan parameter tambahan `p_peneliti` (nama tanpa gelar) dan
@@ -603,11 +612,30 @@ LRI, backup, panduan admin sederhana, lalu buat ulang semua token dan kata sandi
   bahwa `peneliti.diperbarui_pada` tidak berubah, lalu ganti ID sheet Peneliti di README
   dan HANDOVER.
 
-### 6. Berikutnya (untuk Haidar)
+### 6. Berikutnya (untuk Haidar dan admin LRI)
 
-Pekerjaan di bawah tidak bisa dikerjakan Claude dari laptop ini: menghapus data
-dijalankan Haidar sendiri, sedangkan situs LRI, form kegiatan, dan login `/mcp` memakai
-akun Haidar atau LRI.
+Pekerjaan di bawah tidak bisa dikerjakan Claude dari laptop ini: semuanya memakai akun
+Haidar atau LRI di browser, atau menghapus sesuatu yang hanya boleh dihapus pemiliknya.
+
+**Sisa serah terima** (per 9 November):
+- **Pemicu Apps Script ke akun admin.** Ketiga pemicu (`saatFormDikirim`,
+  `prosesSemuaTertunda`, `kirimRekapTerjadwal`) masih dari akun IPB Haidar, dan proyek
+  "Pengirim Rekap LRI-TM" masih milik akun itu. Langkahnya di panduan admin, bagian "Yang
+  berjalan otomatis". Bukti berhasil: di log Edge Functions, pola `terima-kegiatan` menit
+  ke-41 dan `terima-rekap` 01.10 berganti ke menit lain dan hanya ada satu pola.
+- **Token dibuat ulang oleh admin** (form, Peneliti, Rekap), karena Haidar pernah melihat
+  isinya; sebaiknya bersamaan dengan pemindahan pemicu.
+- **Laptop Haidar:** `4-pasang-jadwal-bulanan.bat /hapus`, hapus `skrip\.env`, dan hapus dua
+  tugas Task Scheduler proyek `lri-tm-topik`. Kata sandi `pengambil_scopus` di laptop ini
+  sudah tidak berlaku sejak 2 November.
+- **Akses akun Haidar:** keluarkan Gmail dan akun IPB Haidar dari Owner Supabase dan
+  organisasi GitHub kalau sudah tidak dibutuhkan.
+- **Netlify** masih di tim Netlify Haidar. Akun dan situsnya jangan dihapus sebelum admin
+  membuat situs pengganti (lihat "Netlify ditunda" di Tugas 9).
+- **Panduan admin:** baris "Kunci Scopus API" di tabel akses masih menyebut akun Elsevier
+  Haidar; ganti kalau kunci di laptop admin milik akun Elsevier admin.
+
+**Pekerjaan lain yang masih terbuka:**
 
 - ~~Pembersihan data uji~~ Dicek 26 Oktober: kegiatan `uji-pgnet-1`, token
   `uji-claude-sementara`, dan ekstensi `pg_net` sudah tidak ada.
@@ -618,7 +646,8 @@ akun Haidar atau LRI.
   termasuk BRAIN dan LRI-TM, dan 8 jenis kegiatan, sama persis dengan
   `private.daftar_pilihan()`. Tidak perlu diubah.
 - **Konfirmasi empat ID Scopus** ke pusat (lihat Tugas 4).
-- **Server MCP `supabase` proyek ini** (read-only): buka `claude` di terminal di folder
-  ini, jalankan `/mcp`, lalu login ke organisasi "LRI-TM Database".
-- **Rekap Input LRI-TM** (lihat Tugas 8): pastikan `pasangPemicuRekap` sudah dijalankan,
-  lalu ubah teks Petunjuk di sheet (aturan 3 dan contoh "2026-S1").
+- ~~Server MCP `supabase` proyek ini~~ Sudah aktif (dipakai untuk pemeriksaan 2–9
+  November).
+- **Rekap Input LRI-TM** (lihat Tugas 8): ubah teks Petunjuk di sheet (aturan 3 dan contoh
+  "2026-S1"). Kiriman tiap malam sudah berjalan.
+- **Pembaruan bulanan berikutnya** oleh admin di awal Desember, dari jaringan IPB.
