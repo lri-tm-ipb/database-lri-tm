@@ -387,11 +387,9 @@
 </div>
 
 <script>
-// Data dibaca dari Supabase lewat Data API (schema dasbor).
-// Publishable key memang dibuat untuk halaman publik: dengan kunci ini hanya
-// fungsi di schema dasbor yang bisa dipanggil, tabel database tetap tertutup.
-const SUPABASE_URL = 'https://jqwuaepryecrlpvarldb.supabase.co';
-const KUNCI_PUBLIK = 'sb_publishable_BmIflS-TSGyVoGk6uQjhQA_1cqz20Nf';
+// Data dibaca lewat Worker (/data/rpc/<fungsi>), yang hanya melayani pengguna yang sudah
+// masuk dengan akun IPB. Worker meneruskan permintaan ke schema dasbor di Supabase;
+// kunci Supabase tidak ada di halaman ini.
 const PER_HALAMAN = 25;
 const TOPIK_DITAMPILKAN = 15;
 
@@ -408,9 +406,12 @@ async function rpc(fungsi, param = {}) {
   for (const [k, v] of Object.entries(param)) {
     if (v !== null && v !== undefined && v !== '') q.set(k, v);
   }
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fungsi}?${q}`, {
-    headers: { apikey: KUNCI_PUBLIK, 'Accept-Profile': 'dasbor' },
-  });
+  const res = await fetch(`/data/rpc/${fungsi}?${q}`, { credentials: 'same-origin' });
+  if (res.status === 401) {
+    // Sesi habis: masuk lagi lewat Google, lalu kembali ke halaman ini.
+    location.href = '/auth/login?next=' + encodeURIComponent(location.pathname + location.search);
+    throw new Error('Sesi habis, mengarahkan ke halaman masuk');
+  }
   if (!res.ok) {
     let pesan = `kode ${res.status}`;
     try { pesan = (await res.json()).message || pesan; } catch (_) { /* bukan JSON */ }

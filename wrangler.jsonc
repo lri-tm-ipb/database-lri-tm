@@ -1,0 +1,13 @@
+{
+  // Worker dashboard LRI-TM (login akun IPB). Secret diisi di Cloudflare, bukan di file ini:
+  // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SESSION_SECRET, ALLOWED_DOMAIN, SUPABASE_KEY
+  "name": "database-lri-tm",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "./dasbor",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "observability": { "enabled": true }
+}
