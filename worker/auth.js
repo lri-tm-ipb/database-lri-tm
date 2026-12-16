@@ -82,7 +82,8 @@ export async function handleAuth(request, env) {
       state,
       prompt: "select_account",
     });
-    if (daftar.length === 1) params.set("hd", daftar[0]); // hanya petunjuk di layar Google, BUKAN pengaman
+    // Sengaja TANPA parameter "hd": petunjuk itu membuat Google langsung melempar ke SSO IPB.
+    // Pembatasan domain dilakukan di /auth/callback setelah login, bukan di layar Google.
     const st = await sign({ state, next: safeNext, exp: Math.floor(Date.now() / 1000) + 600 }, env.SESSION_SECRET);
     return redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`, [cookie("oauth_state", st, 600)]);
   }
@@ -128,7 +129,17 @@ export async function handleAuth(request, env) {
   }
 
   if (url.pathname === "/auth/logout") {
-    return redirect("/auth/login", [cookie("session", "", 0)]);
+    const halaman = `<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Sudah keluar</title>
+<style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f5f6fa;color:#1c2340}
+main{background:#fff;padding:32px 36px;border-radius:12px;box-shadow:0 2px 12px #0002;max-width:380px;text-align:center}
+a{display:inline-block;margin-top:16px;padding:10px 20px;background:#263d94;color:#fff;border-radius:8px;text-decoration:none}</style></head>
+<body><main><h1 style="font-size:20px;margin:0 0 8px">Anda sudah keluar</h1>
+<p style="margin:0;color:#555">Sesi dashboard ditutup. Untuk masuk dengan akun IPB lain, pilih akunnya di halaman Google.</p>
+<a href="/auth/login">Masuk lagi</a></main></body></html>`;
+    const headers = new Headers({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+    headers.append("Set-Cookie", cookie("session", "", 0));
+    return new Response(halaman, { status: 200, headers });
   }
 
   return teks("Tidak ditemukan.", 404);
