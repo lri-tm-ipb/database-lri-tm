@@ -61,6 +61,16 @@ export default {
     if (url.pathname.startsWith("/data/rpc/")) return amankan(await teruskanData(request, url, env));
     if (url.pathname.startsWith("/data/")) return amankan(new Response("Tidak ditemukan", { status: 404 }));
 
-    return amankan(await env.ASSETS.fetch(request));
+    const res = await env.ASSETS.fetch(request);
+    if ((res.headers.get("Content-Type") || "").includes("text/html")) {
+      // Sisipkan tombol Keluar dengan email pengguna di pojok kanan atas.
+      const email = String(user.email || "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+      const tombol = `<a href="/auth/logout" title="Keluar dari ${email}" style="position:fixed;top:10px;right:10px;z-index:99999;` +
+        `font:600 13px system-ui,sans-serif;padding:7px 12px;border-radius:999px;background:#263d94;color:#fff;` +
+        `text-decoration:none;box-shadow:0 1px 6px #0003">Keluar (${email})</a>`;
+      const ubah = new HTMLRewriter().on("body", { element(el) { el.append(tombol, { html: true }); } });
+      return amankan(ubah.transform(res));
+    }
+    return amankan(res);
   },
 };
